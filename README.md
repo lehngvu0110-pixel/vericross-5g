@@ -220,7 +220,7 @@ Hai điều số đo thật cho thấy mà bản cũ không thấy: đuôi trễ
 | 5G dùng riêng (5 / 15 ms, mục tiêu) | 0 | 0 | 1,03 |
 | 5G SA công cộng (12 / 60 ms) | ≈ 0,1 | 0 | 1,87 |
 | 4G LTE (25 / 150 ms, giả định) | ≈ 75 | 0 | 3,46 |
-| Wi-Fi 6 có chuyển vùng (5 / 297 ms) | ≈ 300 | 0 | 1,78 |
+| Wi-Fi 6 có chuyển vùng (5 / 297 ms) | ≈ 340 | 0 | 1,78 |
 
 ![Đội xe](docs/figures/doi_xe.png)
 
