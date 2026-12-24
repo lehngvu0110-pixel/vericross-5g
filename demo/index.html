@@ -52,7 +52,7 @@ nav.jump a:hover{background:var(--line)}
   <div class="cta"><button class="pri" id="goStory">Xem kể chuyện 5 bước</button><button id="goCmp">Mở so sánh song song</button></div>
   <div class="figs">
     <div class="fig"><b>12/12</b><span>phép kiểm bằng Z3 cho mọi giá trị độ trễ, đúng kỳ vọng</span></div>
-    <div class="fig"><b class="hot" id="figN">≈ 300</b><span>tình huống va chạm mỗi năm của thiết kế thông thường trên Wi-Fi 6 có chuyển vùng (200 AGV)</span></div>
+    <div class="fig"><b class="hot" id="figN">≈ 340</b><span>tình huống va chạm mỗi năm của thiết kế thông thường trên Wi-Fi 6 có chuyển vùng (200 AGV)</span></div>
     <div class="fig"><b>0</b><span>va chạm của VeriCross sau 24,3 triệu lượt trên số đo 5G thật (CICV5G); tính hạn từ lúc nhận: 3.419</span></div>
     <div class="fig"><b id="figS">46%</b><span>ít lần dừng thừa hơn khi dùng 5G công cộng thay 4G</span></div>
   </div>
@@ -971,11 +971,14 @@ function monteCarlo(){
 /* ---------- quy mô đội xe ---------- */
 const PRE = [['Kho nhỏ', 20, 30, 10, 300, 10], ['Kho 200 AGV', 200, 40, 16, 300, 10], ['Nhà máy 3 ca', 500, 60, 24, 330, 15]];
 $('pre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}: ${p[1]} AGV</button>`).join('');
+// Trung bình phần trễ vượt khoảng đệm, E[max(0, D - g)], với D lognormal. Tính bằng công thức vì đuôi dài làm cách lấy mẫu dao động.
+function ncdf(x){ const t = 1/(1 + .2316419*Math.abs(x)), p = Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)*t*(.319381530 + t*(-.356563782 + t*(1.781477937 + t*(-1.821255978 + t*1.330274429)))); return x > 0 ? 1 - p : p; }
+function excess(m, q, g){ const mu = Math.log(m/1000), sg = Math.log(q/m)/Z, d2 = (mu - Math.log(g))/sg; return Math.exp(mu + sg*sg/2)*ncdf(d2 + sg) - g*ncdf(d2); }
 function fleet(){
   const v = id => +$(id).value || 0, Ny = v('nA')*v('nH')*v('nD')*v('nY')*v('nP')/100, g = st.g/1000, Wd = 10, pI = Math.max(0, (Wd - (TCLR + g))/Wd);
-  const keep = seed; seed = 7; const out = NK.map(k => { const [m,q,name] = NET[k]; let ex = 0, eu = 0, late = 0; const n = 150000;
-    for (let i = 0; i < n; i++){ const dd = logn(m,q), du = logn(m,q); ex += Math.max(0, dd - g); eu += du + DE; if (du + DE + dd > TDEC) late++; }
-    return { k, name, m, q, N: ex/n/Wd*Ny, S: (eu/n/Wd + late/n*pI)*1000 }; }); seed = keep;
+  const keep = seed; seed = 7; const out = NK.map(k => { const [m,q,name] = NET[k]; let eu = 0, late = 0; const n = 150000;
+    for (let i = 0; i < n; i++){ const dd = logn(m,q), du = logn(m,q); eu += du + DE; if (du + DE + dd > TDEC) late++; }
+    return { k, name, m, q, N: excess(m, q, g)/Wd*Ny, S: (eu/n/Wd + late/n*pI)*1000 }; }); seed = keep;
   const lmax = Math.log10(Math.max(10, ...out.map(o => o.N)) + 1), maxS = Math.max(...out.map(o => o.S));
   const fmt = x => x < .05 ? '0' : x < 10 ? x.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : Math.round(x).toLocaleString('vi-VN');
   $('rows').innerHTML = out.map(o => `<div class="row"><div><h3>${o.name}</h3><small>trễ ${o.m} / ${o.q} ms</small></div><div>
@@ -983,7 +986,7 @@ function fleet(){
     <div class="bar"><i class="c" style="width:.4%"></i><em>0 va chạm/năm</em></div>
     <div class="bar"><i class="s" style="width:${o.S/maxS*55}%"></i><em>${o.S.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} dừng thừa/1.000 lượt</em></div></div></div>`).join('');
   $('fnote').textContent = `Khoảng ${Math.round(Ny).toLocaleString('vi-VN')} lượt có xe nâng tiếp cận mỗi năm, khoảng đệm g = ${st.g} ms (chỉnh ở phần mô phỏng). VeriCross luôn bằng 0 vì an toàn không phụ thuộc độ trễ.`;
-  $('figN').textContent = '≈ ' + fmt(out[3].N); $('figS').textContent = Math.round((1 - out[1].S/out[2].S)*100) + '%';
+  $('figN').textContent = '≈ ' + fmt(out[3].N >= 100 ? Math.round(out[3].N/10)*10 : out[3].N); $('figS').textContent = Math.round((1 - out[1].S/out[2].S)*100) + '%';
 }
 
 /* ---------- kể chuyện ---------- */
