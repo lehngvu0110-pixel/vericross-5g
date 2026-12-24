@@ -17,39 +17,39 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - name: Cai dat
+      - name: "Cai dat"
         run: pip install -e ".[dev,camera]"
-      - name: Kiem thu
+      - name: "Kiem thu"
         run: pytest -q
-      - name: Chung minh hinh thuc (Z3)
+      - name: "Chung minh hinh thuc (Z3)"
         run: vericross prove
-      - name: Kiem tra vet can tren luoi roi rac
+      - name: "Kiem tra vet can tren luoi roi rac"
         run: vericross grid
-      - name: Kiem chung mo hinh nhieu tac nhan (2 AGV, xe nang, mat goi)
+      - name: "Kiem chung mo hinh nhieu tac nhan (2 AGV, xe nang, mat goi)"
         run: vericross mc
-      - name: Nhieu giao cat (vong va luoi nhieu vong): khong be tac
+      - name: "Nhieu giao cat (vong va luoi nhieu vong): khong be tac"
         run: vericross deadlock --sweep 80 --grid-sweep 10
-      - name: Chay that ca luoi giao cat qua UDP (Banker phai chay het, khong va cham)
+      - name: "Chay that ca luoi giao cat qua UDP (Banker phai chay het, khong va cham)"
         run: vericross live-grid --compare --stress --forklift-every 30 --laps 3 --speed 30
-      - name: Sinh mo hinh UPPAAL
+      - name: "Sinh mo hinh UPPAAL"
         run: python uppaal/build_uppaal.py && python uppaal/zone_check.py
-      - name: Bo giam sat C cho vi dieu khien (2 trieu lan thu ngau nhien)
+      - name: "Bo giam sat C cho vi dieu khien (2 trieu lan thu ngau nhien)"
         run: |
           gcc -std=c99 -O2 -Wall -Wextra -Werror -o test_lease c/test_lease.c -lm
           ./test_lease
-      - name: Chay that qua UDP, kich ban khac nghiet, co trong tai (VeriCross phai 0 va cham)
+      - name: "Chay that qua UDP, kich ban khac nghiet, co trong tai (VeriCross phai 0 va cham)"
         run: vericross live --compare --stress --laps 20 --speed 30
-      - name: Khoi camera (canh dung san, co dap an) va tron chuoi video, may chu bien, AGV
+      - name: "Khoi camera (canh dung san, co dap an) va tron chuoi video, may chu bien, AGV"
         run: vericross camera eval --runs 3 && vericross camera demo --seconds 60
-      - name: Thu pha he thong (may chu khoi dong lai, AGV chet may, trung ma xe, ba muc bao ve)
+      - name: "Thu pha he thong (may chu khoi dong lai, AGV chet may, trung ma xe, ba muc bao ve)"
         run: vericross chaos --laps 15 --seeds 2 --speed 15
-      - name: Camera mu hoan toan, chi con den giao cat
+      - name: "Camera mu hoan toan, chi con den giao cat"
         run: vericross chaos --laps 15 --seeds 1 --speed 15 --camera-blind 1 --faults none breakdown
-      - name: Chay lai tren so do 5G that
+      - name: "Chay lai tren so do 5G that"
         run: vericross trace
-      - name: Giam sat gia dinh: dong ho AGV cham 12 % trong khi chi bu 5 %
+      - name: "Giam sat gia dinh: dong ho AGV cham 12 % trong khi chi bu 5 %"
         run: vericross live --stress --laps 10 --speed 30 --drift -0.12 -0.12
-      - name: Duong bao van hanh
+      - name: "Duong bao van hanh"
         run: vericross envelope
-      - name: Quy ra doi xe
+      - name: "Quy ra doi xe"
         run: vericross simulate --mc 2
