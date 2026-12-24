@@ -567,6 +567,8 @@ class GridAgv:
             self.stats.laps += 1
             self._moved()
             await self.clock.sleep(float(self.rng.uniform(c.pause_min, c.pause_max)))
+        if reporters:                       # luot cuoi: doi may chu xac nhan da ra roi moi tat may
+            await asyncio.gather(*reporters, return_exceptions=True)
         self.stop = True
         for t in reporters:
             t.cancel()
