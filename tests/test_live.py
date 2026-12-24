@@ -26,8 +26,9 @@ def test_vericross_live_stress_is_safe():
 
 def test_naive_design_collides_under_stress():
     # Thiet ke N an toan chi khi tre chieu xuong nho hon phan du cua cua so; kich ban khac nghiet lam lo loi.
+    # Moi luot chi va cham voi xac suat khoang 40 %, nen thu toi khi gap (toi da 30 luot, truot ca 30 luot: duoi 1 phan trieu).
     total = 0
-    for seed in (1, 2, 3):
+    for seed in range(1, 31):
         r = run(LiveConfig(design="naive", laps=25, speed=30, seed=seed, **STRESS))
         total += r["collisions_agv_agv"] + r["collisions_agv_forklift"]
         if total:

@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 cv2 = pytest.importorskip("cv2")
@@ -58,7 +60,22 @@ def test_vanished_object_is_remembered():
     assert g.limit(2.5) > before
 
 
-def test_whole_chain_and_blind_camera(tmp_path):
+def test_whole_chain_and_blind_camera(tmp_path, monkeypatch):
+    import threading, vericross.camera as cam
+    from vericross.live import Clock
+
+    class Slow(PresenceDetector):                                        # may qua tai: xu ly cham gap 5 lan toc do khung hinh
+        def __call__(self, frame):
+            time.sleep(5 / 15); return [], "ok"
+
+    with monkeypatch.context() as m:
+        m.setattr(cam, "DualDetector", Slow)
+        c, _ = cam.make_video(tmp_path / "cham.mp4", 4.0)
+        g, ages = CameraGate(c), []
+        g.attach(Clock(1.0)); keep = g.update
+        g.update = lambda d, st, t: (ages.append(g.clock.now() - t), keep(d, st, t))
+        n = cam.pump(tmp_path / "cham.mp4", c, g, threading.Event())
+        assert n >= 55 and len(ages) < 20 and .3 < max(ages) < .8       # bo khung cu, va tuoi khung hinh duoc ghi dung
     r = demo(tmp_path, seconds=40, blind_at=22)
     assert r["agv_passes"] > 0 and r["agv_object_conflicts"] == r["agv_agv_conflicts"] == 0
     assert r["passes_after_blind"] == 0

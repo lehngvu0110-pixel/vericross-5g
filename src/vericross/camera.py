@@ -247,6 +247,7 @@ class CameraGate:
     def __init__(self, calib: Calib, max_age: float = 0.5, hold: float = 2.0):
         self.c, self.max_age, self.hold, self.clock = calib, max_age, hold, None
         self.seen = (-1e9, -1e9)                               # (luc thay vat gan nhat, moc som nhat khi do)
+        self.start = None                                      # luc phat khung hinh dau tien (pump ghi)
         self.last = (-1e9, -1e9, "chưa có hình")              # mot tuple: luong camera ghi, luong may chu doc
 
     def attach(self, clock):
@@ -279,10 +280,14 @@ def pump(source, calib: Calib, gate: CameraGate, stop, out: str | None = None, r
     live, t0 = str(source).isdigit() or "://" in str(source), time.monotonic()
     if live:
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)                     # khong de khung hinh cu xep hang
+    c0 = gate.start = gate.clock.now() if gate.clock else 0.0   # luc phat khung hinh dau tien
     while not stop.is_set():
-        if realtime and not live:
+        if realtime and not live:                               # file video dong vai camera: may cham thi bo khung cu nhu camera that
+            while (time.monotonic() - t0) * fps - n > 1 and cap.grab():
+                n += 1
             time.sleep(max(0.0, t0 + n / fps - time.monotonic()))
-        t = gate.clock.now() if gate.clock else n / fps
+        # gio CHUP: file video thi la gio cua khung hinh do, khong phai gio doc xong; may cham se thanh khung cu va bi tu choi
+        t = c0 + n / fps if realtime and not live and gate.clock else gate.clock.now() if gate.clock else n / fps
         ok, fr = cap.read()
         if not ok:
             gate.update([], "mất hình", t); break
@@ -449,8 +454,10 @@ def demo(workdir, seconds=70.0, out=None, blind_at=None, use_gate=True) -> dict:
         if not use_gate:
             gate.attach(Clock(1.0))
         clock = gate.clock
-        t0 = clock.now()
         th = threading.Thread(target=pump, args=(path, calib, gate, stop, out), daemon=True); th.start()
+        while gate.start is None:                               # dap an tinh tu khung hinh dau tien, khong tu luc nap mang nhan dien
+            await asyncio.sleep(.01)
+        t0 = gate.start
         agvs = [asyncio.create_task(run_remote_agv(LiveConfig(**{**cfg.__dict__, "seed": 5 + i}), "AB"[i], "127.0.0.1", 19700, log=log, clock=clock))
                 for i in range(2)]
         if blind_at:
