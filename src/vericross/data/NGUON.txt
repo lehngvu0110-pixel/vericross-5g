@@ -1,0 +1,14 @@
+cicv5g.npz: rut gon tu bo du lieu CICV5G.
+
+  Zhang X., Xiong L., Zhang P. va cong su. "5G communication delay dataset for cloud-based vehicle planning and
+  control". Scientific Data 13, 878 (2026). doi:10.1038/s41597-026-07239-7
+  Du lieu: https://github.com/zxr805/CICV5G, https://doi.org/10.5281/zenodo.17475688
+  Giay phep du lieu: Creative Commons Attribution 4.0 (CC BY 4.0).
+
+Thay doi so voi ban goc: chi giu hai cot (khoang cach giua hai ban tin, do tre khu hoi), lam tron ms; bo cac file gop
+bi trung mau; cat thanh doan lien tuc (nghi qua 5 giay thi tach). Con 121.563 mau, bon nhom:
+  n78     mang 5G cong cong bang n78, duong do thi, 0 den 40 km/h
+  n8      mang 5G rieng bang n8, duong do thi, 0 den 40 km/h
+  n8_yeu  mang rieng n8, xe chay tu vung song manh sang vung song yeu va nguoc lai, 30 km/h
+  n8_ria  mang rieng n8, duong ngoai o o ria vung phu, 0 den 10 km/h (co mat ket noi)
+Do tai bai thu xe cua Dai hoc Dong Te, Thuong Hai. Ban tin di qua MQTT: xe gui len may chu, may chu tra lai.

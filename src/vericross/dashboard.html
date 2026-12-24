@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeriCross 5G, bảng điều khiển</title>
+<style>
+:root{--ink:#0b1f4b;--mute:#5b6783;--bg:#eef2f9;--card:#fff;--line:#d5dcec;--acc:#e0115f;--blue:#1f5fd6;--ok:#0a8f5b;--or:#d96f06}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Be Vietnam Pro",Inter,system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}header b{font-size:20px}header span{color:#b9c6e6}header a{color:#fff;margin-left:auto;font-weight:700}
+#alarm{display:none;background:var(--acc);color:#fff;font-weight:700;font-size:18px;padding:11px 20px}#alarm.on{display:block}#alarm.net{background:var(--or)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:14px;padding:14px;max-width:1500px;margin:auto}@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+canvas{width:100%;display:block;touch-action:manipulation;cursor:pointer}h2{font-size:15px;margin:0 0 10px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.kpi div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--mute)}.good{color:var(--ok)}.bad{color:var(--acc)}
+label{display:block;font-weight:600;margin:12px 0 4px}label output{float:right;color:var(--blue)}select,input[type=range]{width:100%;accent-color:var(--blue)}select{padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff;color:inherit;font:inherit}
+button,a.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}button.w{width:100%;margin-top:8px}button.cut{width:100%;background:var(--acc);border-color:var(--acc);color:#fff}button.cut.on{background:var(--ok);border-color:var(--ok)}:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+.hint{font-size:13.5px;color:var(--mute);margin:8px 0 0}#ev{list-style:none;margin:0;padding:0;height:290px;overflow:auto;font-size:14px}#ev li{display:grid;grid-template-columns:62px 22px minmax(0,1fr);gap:6px;padding:4px 0;border-bottom:1px solid #edf0f7}#ev time{color:var(--mute);font-variant-numeric:tabular-nums}#ev .refuse{color:var(--or)}#ev .grant{color:var(--ok)}#ev .alarm,#ev .fork{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 6px;border-bottom:1px solid #edf0f7;white-space:nowrap}td:last-child{white-space:normal}th{color:var(--mute);font-weight:600}
+</style></head><body>
+<header><b>VeriCross 5G</b><span id="sub">đang kết nối…</span><a href="/3d">Xem 3D</a></header><div id="alarm" role="alert"></div>
+<main><div class="col"><div class="card"><canvas id="c" role="img" aria-label="Bản đồ các giao cắt"></canvas><p class="hint">Bấm vào một giao cắt để thả xe nâng, camera thấy trước 8 giây. Chấm cạnh giao cắt là đèn cho người lái xe nâng: mặc định đỏ, chỉ xanh khi máy chủ hứa không AGV nào vào.</p></div>
+<div class="card kpi" id="kpi"></div><div class="card" style="overflow-x:auto"><h2>Từng xe</h2><table><thead><tr><th>Xe</th><th>Lượt</th><th>Quyền còn</th><th>Đang chờ</th><th>Lý do</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="col"><div class="card"><button class="cut" id="cut">Cắt mạng</button><button id="out" class="w">Rút điện máy chủ 4 giây</button><button id="kill" class="w">Làm chết máy một xe trong giao cắt</button><button id="lamp" class="w"></button>
+<label for="profile">Loại mạng</label><select id="profile"></select>
+<label for="loss">Mất gói <output id="lossO"></output></label><input type="range" id="loss" min="0" max="0.6" step="0.02">
+<label for="stall">Gói bị kẹt tới 2 giây <output id="stallO"></output></label><input type="range" id="stall" min="0" max="0.6" step="0.02">
+<label for="forks">Xe nâng mỗi phút <output id="forksO"></output></label><input type="range" id="forks" min="0" max="6" step="0.5">
+<label for="policy">Luật cấp quyền (đổi thì chạy lại)</label><select id="policy"><option value="exit">Chỉ cấm dừng giữa giao cắt</option><option value="banker">Banker</option><option value="banker_plus">Banker+</option></select>
+<label for="grid">Sơ đồ</label><select id="grid"><option value="two">6 xe, hai vòng chung giao cắt</option><option value="long">4 xe, một vòng, lộ trình dài</option><option value="dense">8 xe, một vòng</option></select>
+<label for="speed">Tốc độ chiếu</label><select id="speed"><option value="1">Thời gian thực</option><option value="2">Nhanh 2 lần</option><option value="4">Nhanh 4 lần</option><option value="8">Nhanh 8 lần</option></select></div>
+<div class="card"><h2>Nhật ký <a class="btn" style="float:right;padding:3px 10px;font-size:13px" href="/log.csv" download="nhat_ky_vericross.csv">Tải CSV</a></h2><ul id="ev"></ul></div></div></main>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),x=cv.getContext('2d'),COL=['#1f5fd6','#7a3fc0','#0a8f5b','#b8336a','#0e8a9e','#8a5a00','#4a4fcf','#5d6b2f'];
+let S=null,A=null,tS=0,geo=null,busy=false,evN=-1;const vn=(v,d=0)=>v.toFixed(d).replace('.',',');
+const send=d=>fetch('/ctl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});
+for(const k of ['profile','policy','grid','speed'])$(k).onchange=e=>send({[k]:e.target.value});
+const show=()=>{$('lossO').textContent=vn($('loss').value*100)+' %';$('stallO').textContent=vn($('stall').value*100)+' %';$('forksO').textContent=vn(+$('forks').value,1)};
+for(const k of ['loss','stall','forks']){$(k).oninput=show;$(k).onchange=e=>send({[k]:+e.target.value})}
+$('cut').onclick=()=>send({cut:!S.ctl.cut});$('kill').onclick=()=>send({kill:true});$('out').onclick=()=>send({outage:true});$('lamp').onclick=()=>send({lamp:!S.ctl.lamp});
+async function poll(){if(!busy){busy=true;try{const r=await(await fetch('/state')).json();if(r.ready){A=S&&S.run==r.run?S:r;S=r;tS=performance.now();ui()}}catch(e){$('sub').textContent='mất kết nối với chương trình'}busy=false}setTimeout(poll,200)}
+function ui(){const c=S.ctl;if(!$('profile').length)for(const k in S.nets)$('profile').add(new Option(S.nets[k],k));$('lamp').textContent=c.lamp?'Tắt đèn giao cắt (xe nâng sẽ không dừng)':'Bật đèn giao cắt cho xe nâng';$('sub').textContent='Lượt chạy '+S.run+', '+vn(S.t)+' giây. AGV và máy chủ trao đổi gói UDP; chuyển động xe là mô phỏng.';
+ for(const k of ['profile','policy','grid','speed','loss','stall','forks'])if(document.activeElement!==$(k))$(k).value=c[k];show();
+ $('cut').textContent=c.cut?'Nối lại mạng':'Cắt mạng';$('cut').classList.toggle('on',c.cut);
+ const al=$('alarm');const dd=S.cars.filter(a=>a.dead);al.className=S.locked||S.down?'on':S.quiet||c.cut||dd.length?'on net':'';al.textContent=S.down?'Máy chủ mất điện: xe còn hạn thì đi nốt, hết hạn thì dừng trước vạch, đèn tự về đỏ.':S.quiet?'Máy chủ bật lại, đã đọc sổ trên đĩa. Chờ '+vn(S.quiet)+' giây (hết tầm camera) rồi mới cấp quyền.':S.locked?'Kẹt cứng: không xe nào tiến được trong '+vn(S.idle)+' giây. Đổi sang luật Banker để so sánh.':c.cut?'Mất mạng: xe chỉ đi nốt khi quyền còn hạn, sau đó dừng trước vạch.':dd.length?dd.map(a=>'Xe '+a.id+' chết máy trong giao cắt, còn '+vn(a.dead)+' giây.').join(' ')+' Máy chủ giữ chỗ cho tới khi xe báo đã ra'+(c.lamp?', đèn giữ đỏ cho xe nâng.':', các AGV khác phải chờ.'):'';
+ const r=S.referee,k=[[r.crossing_conflicts,'AGV va AGV',1],[r.forklift_conflicts+r.forklift_meets_dead_agv,'xe nâng va AGV',1],[r.segment_conflicts,'chen cùng đoạn',1],[S.laps,'lượt hoàn thành'],[S.lph??'…','lượt/giờ (5 phút gần nhất)'],[vn(S.wait_p95)+' s','chờ, phân vị 95'],[S.dropped+'/'+S.sent,'gói mất/gửi'],[S.refused.banker,'lần chặn vì bế tắc']];
+ $('kpi').innerHTML=k.map(([v,l,z])=>'<div><b class="'+(z?(v?'bad':'good'):'')+'">'+v+'</b><span>'+l+'</span></div>').join('');
+ $('tb').innerHTML=S.cars.map((a,i)=>'<tr><td><b style="color:'+COL[i]+'">'+a.id+'</b></td><td>'+a.laps+'</td><td>'+(a.lease?vn(a.lease,1)+' s':'')+'</td><td>'+(a.wait?vn(a.wait)+' s':'')+'</td><td>'+a.why+'</td></tr>').join('');
+ const L=S.events;if(L.length&&L[L.length-1].n!=evN){evN=L[L.length-1].n;$('ev').innerHTML=L.slice().reverse().map(e=>'<li class="'+e.k+'"><time>'+vn(e.t,1)+' s</time><b>'+e.who+'</b><span>'+e.text+'</span></li>').join('')}}
+function size(){const d=devicePixelRatio||1,w=cv.clientWidth,rs=S.crossings.map(p=>p[0]),cs=S.crossings.map(p=>p[1]),r0=Math.min(...rs),r1=Math.max(...rs),c0=Math.min(...cs),c1=Math.max(...cs);
+ const D=Math.min((w-(w<600?130:250))/Math.max(c1-c0,1),r1-r0>1?230:330),H=(r1-r0)*D+250;if(cv.width!=Math.round(w*d)||cv.height!=Math.round(H*d)){cv.width=Math.round(w*d);cv.height=Math.round(H*d);cv.style.height=H+'px'}
+ geo={d,D,ox:(w-(c1-c0)*D)/2-c0*D,oy:125-r0*D,b:Math.max(w<600?20:26,D*.14)}}
+const at=p=>[geo.ox+p[1]*geo.D,geo.oy+p[0]*geo.D];
+const slot=(i)=>{let k=0;for(let j=0;j<i;j++)if(''+S.cars[j].start==''+S.cars[i].start)k++;const m=[...new Set(S.crossings.map(p=>p[0]))],mid=m.reduce((a,b)=>a+b)/m.length,n=[...new Set(S.crossings.map(p=>p[1]))],mc=n.reduce((a,b)=>a+b)/n.length,s=S.cars[i].start;const sy=s[0]<=mid?-1:1,sx=s[1]<=mc?-1:1;return k%2?[sx*1.25,sy*.0]:[sx*.0,sy*1.25]};
+function park(i,p){const [a,b]=at(p),[u,v]=slot(i),q=geo.b*2.1;let X=a+u*q,Y=b+v*q;if(S.segments.some(s=>{const o=''+[s[0],s[1]]==''+p?[s[2],s[3]]:''+[s[2],s[3]]==''+p?[s[0],s[1]]:null;return o&&Math.sign(o[1]-p[1])==Math.sign(u)&&Math.sign(o[0]-p[0])==Math.sign(v)})){X=a+(u||.9)*q*.85;Y=b+(v||.9)*q*.85}return[X,Y]}
+function xy(a,i){const q=a.node,f=a.f,h=geo.b;if(q[0]=='in')return[...park(i,a.start),1];if(q[0]=='S'){const A=at([q[1],q[2]]),B=at([q[3],q[4]]),l=Math.hypot(B[0]-A[0],B[1]-A[1]),g0=h/l,g1=1-(h+17)/l,u=g0+(g1-g0)*f;return[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,1]}
+ if(q[0]=='X'){const C=at([q[1],q[2]]);const n=a.next;let E=C;if(n&&n[0]=='S'){const B=at([n[3],n[4]]),l=Math.hypot(B[0]-C[0],B[1]-C[1]);E=[C[0]+(B[0]-C[0])*h/l,C[1]+(B[1]-C[1])*h/l]}const p=a._in||C;return f<.5?[p[0]+(C[0]-p[0])*f*2,p[1]+(C[1]-p[1])*f*2,1]:[C[0]+(E[0]-C[0])*(f*2-1),C[1]+(E[1]-C[1])*(f*2-1),1]}
+ return[0,0,0]}
+const mem={};
+function draw(){requestAnimationFrame(draw);if(!S)return;size();const {d,b}=geo;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,cv.width,cv.height);
+ x.lineCap='round';x.lineWidth=b*1.25;x.strokeStyle='#dfe5f2';for(const s of S.segments){const A=at([s[0],s[1]]),B=at([s[2],s[3]]);x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke()}
+ x.fillStyle='#8d9abb';for(const s of S.segments){const A=at([s[0],s[1]]),B=at([s[2],s[3]]),t=Math.atan2(B[1]-A[1],B[0]-A[0]);x.save();x.translate(A[0]+(B[0]-A[0])*.3,A[1]+(B[1]-A[1])*.3);x.rotate(t);x.beginPath();x.moveTo(7,0);x.lineTo(-5,-6);x.lineTo(-5,6);x.fill();x.restore()}
+ const own={};S.cars.forEach((a,i)=>a.holds.forEach(n=>{if(n[0]=='X')own[n[1]+','+n[2]]=i}));const e=(performance.now()-tS)/1000*S.ctl.speed;
+ for(const p of S.crossings){const [X,Y]=at(p),k=''+p,fk=S.forks.filter(f=>''+f.x==k),inz=fk.some(f=>!f.wait&&f.out!==null&&f.in-e<=0&&f.out-e>0);x.beginPath();x.roundRect(X-b,Y-b,2*b,2*b,9);x.fillStyle=inz?'#ffdfca':'#fff';x.fill();x.lineWidth=k in own?4:2;x.strokeStyle=k in own?COL[own[k]]:'#9aa7c6';x.stroke()}
+ S.cars.forEach((a,i)=>{const pr=mem[i];if(a.node[0]=='X'){a._in=pr&&pr.n!=''+a.node?pr.p:pr?pr.in:null}const [X,Y,o]=xy(a,i);if(!o){mem[i]=null;return}
+  const id=a.node[0]=='X';const px=pr&&pr.px?pr.px[0]+(X-pr.px[0])*.18:X,py=pr&&pr.px?pr.px[1]+(Y-pr.px[1])*.18:Y;const far=Math.hypot(X-px,Y-py)>geo.D*.8;const U=far?X:px,V=far?Y:py;
+  mem[i]={n:''+a.node,p:id?(pr&&pr.p):[X,Y],in:a._in,px:[U,V]};
+  if(a.lease>0){x.beginPath();x.arc(U,V,20,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,a.lease/7));x.lineWidth=4;x.strokeStyle='#0a8f5b';x.stroke()}
+  x.beginPath();x.roundRect(U-14,V-14,28,28,8);x.fillStyle=a.dead?'#4b5563':COL[i];x.fill();if(a.dead){x.lineWidth=4;x.strokeStyle='#e0115f';x.stroke()}x.fillStyle='#fff';x.font='700 15px Inter,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(a.id,U,V+1)});
+ for(const l of S.lamps){const [X,Y]=at(l.x),U=X+b*1.62,V=Y-b*.62,on=l.s=='lost'?(performance.now()/400|0)%2:1;x.beginPath();x.arc(U,V,7,0,7);x.fillStyle=l.s=='go'?'#0a8f5b':on?'#e0115f':'#f3c6d5';x.fill();x.lineWidth=2;x.strokeStyle='#0b1f4b';x.stroke()}
+ for(const f of S.forks){const [X,Y]=at(f.x),t=f.wait?0:f.in-e,T=f.out===null?1:f.out-e;if(f.out!==null&&T<-1.5)continue;const q=b*1.75,L=f.wait?q:t>0?q+t/S.horizon*b*2.6:q*(1+2*t/(S.horizon*.375));const U=X+L*.72,V=Y-L*.72;x.fillStyle='#d96f06';x.beginPath();x.roundRect(U-13,V-13,26,26,5);x.fill();x.fillStyle='#fff';x.font='700 12px Inter,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('XN',U,V+1);x.fillStyle='#b45309';x.font='700 13px Inter,system-ui,sans-serif';x.textAlign='left';if(f.wait)x.fillText('chờ đèn',U+18,V);else if(t>0)x.fillText(vn(t,0)+' s',U+18,V)}}
+cv.onclick=ev=>{if(!S)return;const r=cv.getBoundingClientRect();for(const p of S.crossings){const [X,Y]=at(p);if(Math.hypot(ev.clientX-r.left-X,ev.clientY-r.top-Y)<geo.b*1.5)return send({fork:p})}};
+poll();draw();
+</script></body></html>

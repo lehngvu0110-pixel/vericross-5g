@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.1//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_2.dtd'>
+<nta>
+<declaration>// VeriCross 5G: mo hinh mot giao cat. Sinh tu uppaal/build_uppaal.py.
+// DESIGN = 0: VeriCross (han tinh tu luc GUI yeu cau). DESIGN = 1: thiet ke N (han tinh tu luc NHAN).
+const int DESIGN = 1;
+const int BUDGET = 0;   // may chu chua them bao nhieu cho mot vong khu hoi (0: cua so sat)
+const bool LOSS = true;
+const int T_ETA = 20;
+const int T_DEC = 7;
+const int T_PASS = 27;
+const int T_START = 33;
+const int DMAX = 3;
+const int G = 1;
+const int RETRY = 10;
+const int H = 60;
+const int P = 30;
+// Rang buoc tinh: moi cua so (ke ca khoang dem) phai ket thuc truoc khi xe nang chua thay co the toi.
+// Cua so khi dang chay: T_ETA + T_PASS + BUDGET + G &lt;= H; tu vach dung: BUDGET + T_START + G &lt;= H.
+
+const int NA = 2;
+typedef int[0, NA - 1] id_t;
+
+broadcast chan req[NA], ereq[NA], dgrant[NA], grant[NA];
+
+int[0, 7] seq[NA];        // so thu tu yeu cau hien tai cua moi AGV
+int[0, 7] upSeq[NA];      // ban tin dang tren duong len
+int[0, 1] kind[NA];       // 0: xin khi dang chay, 1: xin tu vach dung
+int[0, 1] upKind[NA];
+int gEp[NA];  int[0, 7] gSp[NA];     // may chu vua cap (cho duong xuong)
+int dE[NA];   int[0, 7] dS[NA];      // ban tin dang tren duong xuong
+int gE[NA];   int[0, 7] gS[NA];      // ban tin vua toi AGV
+bool resv[NA];            // may chu dang giu cho cho AGV
+int resE[NA];
+bool incross[NA];         // AGV dang o trong giao cat
+bool fork_seen = false;   // camera da thay xe nang dang toi
+bool fork_in = false;     // xe nang dang o trong giao cat
+
+bool ok(id_t k) {
+    for (j : id_t) {
+        if (j != k &amp;&amp; resv[j]) return false;
+    }
+    return !fork_seen &amp;&amp; !fork_in;
+}
+
+int window_for(id_t k) {
+    return upKind[k] == 0 ? T_ETA + T_PASS + BUDGET : BUDGET + T_START;
+}
+</declaration>
+<template><name>AGV</name>
+<parameter>const id_t i</parameter>
+<declaration>clock x, r, c;
+int Eloc;
+bool have;</declaration>
+<location id="AGV_Idle" x="0" y="0"><name x="-20" y="-34">Idle</name></location>
+<location id="AGV_Approach" x="200" y="0"><name x="180" y="-34">Approach</name><label kind="invariant" x="180" y="14">x &lt;= T_DEC</label></location>
+<location id="AGV_Commit" x="400" y="-120"><name x="380" y="-154">Commit</name><label kind="invariant" x="380" y="-106">x &lt;= T_ETA</label></location>
+<location id="AGV_Cross" x="600" y="-120"><name x="580" y="-154">Cross</name><label kind="invariant" x="580" y="-106">x &lt;= T_ETA + T_PASS</label></location>
+<location id="AGV_Brake" x="400" y="120"><name x="380" y="86">Brake</name><label kind="invariant" x="380" y="134">x &lt;= T_ETA</label></location>
+<location id="AGV_Stopped" x="600" y="120"><name x="580" y="86">Stopped</name><label kind="invariant" x="580" y="134">x &lt;= RETRY</label></location>
+<location id="AGV_Decide" x="800" y="120"><name x="780" y="86">Decide</name><committed/></location>
+<location id="AGV_Restart" x="800" y="-20"><name x="780" y="-54">Restart</name><label kind="invariant" x="780" y="-6">c &lt;= T_START</label></location>
+<init ref="AGV_Idle"/>
+<transition><source ref="AGV_Idle"/><target ref="AGV_Approach"/><label kind="synchronisation" x="100" y="-16">req[i]!</label><label kind="assignment" x="100" y="0">kind[i] = 0, seq[i] = (seq[i] + 1) % 8, x = 0, have = false</label></transition>
+<transition><source ref="AGV_Approach"/><target ref="AGV_Approach"/><label kind="guard" x="260" y="-90">dS[i] == seq[i]</label><label kind="synchronisation" x="260" y="-74">grant[i]?</label><label kind="assignment" x="260" y="-58">have = true, Eloc = gE[i], r = 0</label><nail x="240" y="-50"/><nail x="160" y="-50"/></transition>
+<transition><source ref="AGV_Approach"/><target ref="AGV_Commit"/><label kind="guard" x="300" y="-44">x &gt;= T_DEC &amp;&amp; DESIGN == 0 &amp;&amp; have &amp;&amp; T_ETA + T_PASS &lt;= Eloc</label></transition>
+<transition><source ref="AGV_Approach"/><target ref="AGV_Brake"/><label kind="guard" x="300" y="44">x &gt;= T_DEC &amp;&amp; DESIGN == 0 &amp;&amp; !(have &amp;&amp; T_ETA + T_PASS &lt;= Eloc)</label></transition>
+<transition><source ref="AGV_Approach"/><target ref="AGV_Commit"/><label kind="guard" x="300" y="-60">x &gt;= T_DEC &amp;&amp; DESIGN == 1 &amp;&amp; have &amp;&amp; r &lt;= Eloc - (T_ETA + T_PASS - T_DEC)</label></transition>
+<transition><source ref="AGV_Approach"/><target ref="AGV_Brake"/><label kind="guard" x="300" y="76">x &gt;= T_DEC &amp;&amp; DESIGN == 1 &amp;&amp; !have</label></transition>
+<transition><source ref="AGV_Approach"/><target ref="AGV_Brake"/><label kind="guard" x="300" y="44">x &gt;= T_DEC &amp;&amp; DESIGN == 1 &amp;&amp; have &amp;&amp; r &gt; Eloc - (T_ETA + T_PASS - T_DEC)</label></transition>
+<transition><source ref="AGV_Commit"/><target ref="AGV_Cross"/><label kind="guard" x="500" y="-120">x &gt;= T_ETA</label><label kind="assignment" x="500" y="-104">incross[i] = true</label></transition>
+<transition><source ref="AGV_Cross"/><target ref="AGV_Idle"/><label kind="guard" x="300" y="-44">x &gt;= T_ETA + T_PASS</label><label kind="assignment" x="300" y="-28">incross[i] = false, have = false</label></transition>
+<transition><source ref="AGV_Brake"/><target ref="AGV_Stopped"/><label kind="guard" x="500" y="104">x &gt;= T_ETA</label><label kind="synchronisation" x="500" y="120">req[i]!</label><label kind="assignment" x="500" y="136">kind[i] = 1, seq[i] = (seq[i] + 1) % 8, x = 0, have = false</label></transition>
+<transition><source ref="AGV_Stopped"/><target ref="AGV_Stopped"/><label kind="guard" x="660" y="0">x &gt;= RETRY</label><label kind="synchronisation" x="660" y="16">req[i]!</label><label kind="assignment" x="660" y="32">kind[i] = 1, seq[i] = (seq[i] + 1) % 8, x = 0, have = false</label><nail x="640" y="70"/><nail x="560" y="70"/></transition>
+<transition><source ref="AGV_Stopped"/><target ref="AGV_Decide"/><label kind="guard" x="700" y="136">dS[i] == seq[i]</label><label kind="synchronisation" x="700" y="152">grant[i]?</label><label kind="assignment" x="700" y="168">have = true, Eloc = gE[i], r = 0</label></transition>
+<transition><source ref="AGV_Decide"/><target ref="AGV_Restart"/><label kind="guard" x="800" y="34">DESIGN == 0 &amp;&amp; x &lt;= Eloc - T_START</label><label kind="assignment" x="800" y="50">c = 0, incross[i] = true</label></transition>
+<transition><source ref="AGV_Decide"/><target ref="AGV_Stopped"/><label kind="guard" x="700" y="120">DESIGN == 0 &amp;&amp; x &gt; Eloc - T_START</label></transition>
+<transition><source ref="AGV_Decide"/><target ref="AGV_Restart"/><label kind="guard" x="800" y="66">DESIGN == 1 &amp;&amp; r &lt;= Eloc - T_START</label><label kind="assignment" x="800" y="82">c = 0, incross[i] = true</label></transition>
+<transition><source ref="AGV_Decide"/><target ref="AGV_Stopped"/><label kind="guard" x="700" y="104">DESIGN == 1 &amp;&amp; r &gt; Eloc - T_START</label></transition>
+<transition><source ref="AGV_Restart"/><target ref="AGV_Idle"/><label kind="guard" x="400" y="-10">c &gt;= T_START</label><label kind="assignment" x="400" y="6">incross[i] = false, have = false</label></transition>
+</template>
+<template><name>Uplink</name>
+<parameter>const id_t i</parameter>
+<declaration>clock u;</declaration>
+<location id="Uplink_Empty" x="0" y="0"><name x="-20" y="-34">Empty</name></location>
+<location id="Uplink_Full" x="240" y="0"><name x="220" y="-34">Full</name><label kind="invariant" x="220" y="14">u &lt;= DMAX</label></location>
+<init ref="Uplink_Empty"/>
+<transition><source ref="Uplink_Empty"/><target ref="Uplink_Full"/><label kind="synchronisation" x="120" y="-16">req[i]?</label><label kind="assignment" x="120" y="0">u = 0, upSeq[i] = seq[i], upKind[i] = kind[i]</label></transition>
+<transition><source ref="Uplink_Full"/><target ref="Uplink_Full"/><label kind="synchronisation" x="300" y="-90">req[i]?</label><label kind="assignment" x="300" y="-74">u = 0, upSeq[i] = seq[i], upKind[i] = kind[i]</label><nail x="280" y="-50"/><nail x="200" y="-50"/></transition>
+<transition><source ref="Uplink_Full"/><target ref="Uplink_Empty"/><label kind="synchronisation" x="120" y="16">ereq[i]!</label></transition>
+<transition><source ref="Uplink_Full"/><target ref="Uplink_Empty"/><label kind="guard" x="120" y="-16">LOSS</label></transition>
+</template>
+<template><name>Downlink</name>
+<parameter>const id_t i</parameter>
+<declaration>clock d;</declaration>
+<location id="Downlink_Empty" x="0" y="0"><name x="-20" y="-34">Empty</name></location>
+<location id="Downlink_Full" x="240" y="0"><name x="220" y="-34">Full</name><label kind="invariant" x="220" y="14">d &lt;= DMAX</label></location>
+<init ref="Downlink_Empty"/>
+<transition><source ref="Downlink_Empty"/><target ref="Downlink_Full"/><label kind="synchronisation" x="120" y="-16">dgrant[i]?</label><label kind="assignment" x="120" y="0">d = 0, dE[i] = gEp[i], dS[i] = gSp[i]</label></transition>
+<transition><source ref="Downlink_Full"/><target ref="Downlink_Full"/><label kind="synchronisation" x="300" y="-90">dgrant[i]?</label><label kind="assignment" x="300" y="-74">d = 0, dE[i] = gEp[i], dS[i] = gSp[i]</label><nail x="280" y="-50"/><nail x="200" y="-50"/></transition>
+<transition><source ref="Downlink_Full"/><target ref="Downlink_Empty"/><label kind="synchronisation" x="120" y="16">grant[i]!</label><label kind="assignment" x="120" y="32">gE[i] = dE[i], gS[i] = dS[i]</label></transition>
+<transition><source ref="Downlink_Full"/><target ref="Downlink_Empty"/><label kind="guard" x="120" y="-16">LOSS</label></transition>
+</template>
+<template><name>Edge</name>
+<declaration>id_t cur;</declaration>
+<location id="Edge_Ready" x="0" y="0"><name x="-20" y="-34">Ready</name></location>
+<location id="Edge_Send" x="260" y="0"><name x="240" y="-34">Send</name><committed/></location>
+<init ref="Edge_Ready"/>
+<transition><source ref="Edge_Ready"/><target ref="Edge_Send"/><label kind="select" x="130" y="-16">k : id_t</label><label kind="guard" x="130" y="0">ok(k)</label><label kind="synchronisation" x="130" y="16">ereq[k]?</label><label kind="assignment" x="130" y="32">cur = k, gEp[k] = window_for(k), gSp[k] = upSeq[k]</label></transition>
+<transition><source ref="Edge_Ready"/><target ref="Edge_Ready"/><label kind="select" x="60" y="-90">k : id_t</label><label kind="guard" x="60" y="-74">!ok(k)</label><label kind="synchronisation" x="60" y="-58">ereq[k]?</label><nail x="40" y="-50"/><nail x="-40" y="-50"/></transition>
+<transition><source ref="Edge_Send"/><target ref="Edge_Ready"/><label kind="synchronisation" x="130" y="16">dgrant[cur]!</label><label kind="assignment" x="130" y="32">resv[cur] = true, resE[cur] = gEp[cur]</label></transition>
+</template>
+<template><name>Reservation</name>
+<parameter>const id_t i</parameter>
+<declaration>clock ec;</declaration>
+<location id="Reservation_Free" x="0" y="0"><name x="-20" y="-34">Free</name></location>
+<location id="Reservation_Held" x="240" y="0"><name x="220" y="-34">Held</name><label kind="invariant" x="220" y="14">ec &lt;= resE[i] + G</label></location>
+<init ref="Reservation_Free"/>
+<transition><source ref="Reservation_Free"/><target ref="Reservation_Held"/><label kind="synchronisation" x="120" y="-16">dgrant[i]?</label><label kind="assignment" x="120" y="0">ec = 0</label></transition>
+<transition><source ref="Reservation_Held"/><target ref="Reservation_Held"/><label kind="synchronisation" x="300" y="-90">dgrant[i]?</label><label kind="assignment" x="300" y="-74">ec = 0</label><nail x="280" y="-50"/><nail x="200" y="-50"/></transition>
+<transition><source ref="Reservation_Held"/><target ref="Reservation_Free"/><label kind="guard" x="120" y="16">ec &gt;= resE[i] + G</label><label kind="assignment" x="120" y="32">resv[i] = false</label></transition>
+</template>
+<template><name>Forklift</name>
+<declaration>clock f;</declaration>
+<location id="Forklift_Far" x="0" y="0"><name x="-20" y="-34">Far</name></location>
+<location id="Forklift_Seen" x="220" y="0"><name x="200" y="-34">Seen</name><label kind="invariant" x="200" y="14">f &lt;= H</label></location>
+<location id="Forklift_In" x="440" y="0"><name x="420" y="-34">In</name><label kind="invariant" x="420" y="14">f &lt;= P</label></location>
+<init ref="Forklift_Far"/>
+<transition><source ref="Forklift_Far"/><target ref="Forklift_Seen"/><label kind="assignment" x="110" y="-16">fork_seen = true, f = 0</label></transition>
+<transition><source ref="Forklift_Seen"/><target ref="Forklift_In"/><label kind="guard" x="330" y="0">f &gt;= H</label><label kind="assignment" x="330" y="16">fork_seen = false, fork_in = true, f = 0</label></transition>
+<transition><source ref="Forklift_In"/><target ref="Forklift_Far"/><label kind="guard" x="220" y="16">f &gt;= P</label><label kind="assignment" x="220" y="32">fork_in = false</label></transition>
+</template>
+<system>A0 = AGV(0); A1 = AGV(1);
+U0 = Uplink(0); U1 = Uplink(1);
+D0 = Downlink(0); D1 = Downlink(1);
+R0 = Reservation(0); R1 = Reservation(1);
+E = Edge(); F = Forklift();
+system A0, A1, U0, U1, D0, D1, E, R0, R1, F;</system>
+<queries><query><formula>A[] not (incross[0] &amp;&amp; incross[1])</formula><comment>An toan: khong bao gio hai AGV cung trong giao cat</comment></query><query><formula>A[] not (fork_in &amp;&amp; (incross[0] || incross[1]))</formula><comment>An toan: khong bao gio AGV va xe nang cung trong giao cat</comment></query><query><formula>A[] not deadlock</formula><comment>Khong ket cung thoi gian (khong co trang thai ma thoi gian khong troi tiep va khong buoc nao di duoc)</comment></query><query><formula>E&lt;&gt; incross[0]</formula><comment>AGV A co the qua giao cat (mo hinh khong tam thuong)</comment></query><query><formula>E&lt;&gt; incross[1]</formula><comment>AGV B co the qua giao cat</comment></query><query><formula>E&lt;&gt; A0.Restart</formula><comment>AGV A co the dung o vach roi khoi dong lai qua giao cat</comment></query></queries>
+</nta>

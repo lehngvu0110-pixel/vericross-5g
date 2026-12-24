@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeriCross 5G, xem 3D</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0e1829;color:#eaf0fb;font:15px/1.45 "Be Vietnam Pro",Inter,system-ui,sans-serif;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:0;top:0;right:0;padding:11px 20px 12px;display:flex;gap:16px;align-items:baseline;pointer-events:none;background:rgba(9,16,30,.88)}header b{font-size:20px}header span{color:#a9b9d6}header a{pointer-events:auto;color:#9cc4ff;margin-left:auto}
+#alarm{position:fixed;left:50%;top:68px;transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 640px));background:#c2410c;padding:10px 18px;border-radius:12px;font-weight:700;font-size:17px;opacity:0;transition:opacity .2s;text-align:center;text-wrap:balance}#alarm.on{opacity:1}
+#side{position:fixed;right:16px;top:68px;width:216px;display:grid;gap:8px}button{font:inherit;font-weight:700;color:#eaf0fb;background:rgba(28,44,74,.86);border:1px solid #3b5078;border-radius:10px;padding:11px 14px;cursor:pointer;text-align:left}button:hover{background:#2a4170}#cut{background:#c0123f;border-color:#e4426b}#cut.on{background:#0a8f5b;border-color:#2cc88a}:focus-visible{outline:3px solid #8fc0ff;outline-offset:2px}
+#kpi{position:fixed;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 32px)}#kpi div{background:rgba(14,24,41,.82);border:1px solid #32466b;border-radius:10px;padding:8px 14px;min-width:104px}#kpi b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}#kpi span{font-size:13px;color:#a9b9d6}.good{color:#2fe094}.bad{color:#ff6b7d}
+#ev{position:fixed;left:16px;top:68px;list-style:none;margin:0;padding:8px 14px;width:270px;font-size:14px;color:#c6d3ea;pointer-events:none;background:rgba(14,24,41,.82);border:1px solid #32466b;border-radius:10px}#ev:empty{display:none}#ev li{padding:3px 0}#ev .grant{color:#7ff0bd}#ev .alarm,#ev .fork{color:#ffb38a}#ev li:nth-child(n+4){opacity:.72}
+#duoi{display:contents}
+@media(max-width:1000px){#alarm{top:auto;bottom:210px;max-width:92vw}}
+/* Dien thoai: nut va o so nam chung mot cot o day man hinh nen khong the de len nhau, canh bao len sat thanh tren */
+@media(max-width:760px){header span,#ev{display:none}header{padding:9px 14px 10px}
+#alarm{top:52px;bottom:auto;left:10px;right:10px;width:auto;max-width:none;transform:none;font-size:15px;padding:8px 12px}
+#duoi{position:fixed;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}#side,#kpi{position:static;width:auto;max-width:none}
+#side{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}button{padding:9px 10px;font-size:14px;min-height:44px}#cut{grid-column:1/-1}
+#kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#kpi div{min-width:0;padding:6px 6px 7px;text-align:center}#kpi div:nth-child(5){display:none}#kpi b{font-size:20px}#kpi span{display:block;font-size:12px;line-height:1.25}}
+</style></head><body><canvas id="c" role="img" aria-label="Kho hàng 3D"></canvas>
+<header><b>VeriCross 5G</b><span>Phần mềm đang chạy thật qua gói UDP; chuyển động xe là mô phỏng</span><a href="/">Bảng điều khiển</a></header><div id="alarm" role="alert"></div><ul id="ev"></ul>
+<div id="duoi"><div id="side"><button id="cut">Cắt mạng</button><button id="out">Rút điện máy chủ</button><button id="kill">Làm chết máy một AGV</button><button id="fork">Thả xe nâng</button><button id="lamp">Tắt đèn giao cắt</button></div><div id="kpi"></div></div>
+<script type="module" src="/xem3d.js"></script></body></html>

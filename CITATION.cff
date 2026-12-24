@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "VeriCross 5G: Dieu phoi an toan co kiem chung hinh thuc cho xe tu hanh tai giao cat khuat qua 5G"
+message: "Neu dung ma nguon nay, vui long trich dan nhu sau."
+type: software
+authors:
+  - name: "Doi VeriCross, Truong Dai hoc Bach khoa, DHQG-HCM"
+version: 1.5.0
+date-released: 2026-12-24
+license: MIT
+repository-code: "https://github.com/lehngvu0110-pixel/vericross-5g"
+keywords: [5G, MEC, AGV, formal verification, SMT, Z3, lease protocol]

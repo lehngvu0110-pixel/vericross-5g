@@ -1,0 +1,8 @@
+{
+  "name": "vericross-web",
+  "private": true,
+  "description": "Ma nguon trang 3D. Dong goi: npm install && npm run build",
+  "scripts": { "build": "esbuild xem3d.js --bundle --minify --format=esm --legal-comments=inline --outfile=../src/vericross/xem3d.js" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

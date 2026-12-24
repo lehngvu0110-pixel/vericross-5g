@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Đèn giao cắt VeriCross</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.4 "Be Vietnam Pro",Inter,system-ui,sans-serif;color:#fff;background:#b0102e;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;-webkit-user-select:none;user-select:none}
+body.go{background:#067a4c}body.lost{background:repeating-linear-gradient(135deg,#1a1a1a 0 7vmin,#8a5a00 7vmin 14vmin)}
+header{display:flex;justify-content:space-between;gap:16px;padding:max(14px,env(safe-area-inset-top)) 20px 0;font-weight:600}
+header span:last-child{font-variant-numeric:tabular-nums;opacity:.85}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;text-align:center;padding:0 16px;min-height:0}
+svg{width:min(46vmin,44vh);height:auto}h1{font-size:min(20vmin,17vh);line-height:1;margin:0;font-weight:800;letter-spacing:.01em}
+p{font-size:clamp(18px,4.2vmin,34px);margin:0;max-width:24ch;text-wrap:balance}.lost h1{font-size:min(13vmin,12vh)}@media(orientation:landscape){svg{width:min(34vh,30vmin)}main{gap:1.5vh}}
+footer{display:grid;grid-template-columns:1fr auto;gap:12px;padding:0 16px max(16px,env(safe-area-inset-bottom))}
+button{font:inherit;font-weight:800;font-size:clamp(20px,4.6vmin,34px);border:0;border-radius:16px;padding:18px 22px;background:#fff;color:#14203a;cursor:pointer;min-height:64px}
+button#fs{background:rgba(0,0,0,.28);color:#fff;font-size:17px}button.on{background:#ffd24a}button:focus-visible{outline:4px solid #ffd24a;outline-offset:3px}
+</style></head><body class="stop"><header><span id="name">Giao cắt</span><span id="net"></span></header>
+<main role="status" aria-live="assertive"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="ic"></g></svg><h1 id="big">DỪNG</h1><p id="why">Đang hỏi máy chủ</p></main>
+<footer><button id="call">Xin qua</button><button id="fs">Toàn màn hình</button></footer>
+<script>
+// Cung mot phep tinh voi src/vericross/lamp.py: han tinh tu luc GUI cau hoi, bu lech dong ho, tru thoi gian ra khoi giao cat.
+const $=i=>document.getElementById(i);
+const w0=Date.now(),now=()=>Math.max(performance.now(),Date.now()-w0)/1000;      // may ngu day: dong ho nao di xa hon thi theo
+let n=Math.floor(Date.now()/10),last=n,until=-1e9,heard=-1e9,poll=.25,callUntil=-1e9,rtt=0,why='',shown='',open_=0;const sent=new Map();
+async function ask(){const k=++n,t=now();sent.set(k,t);if(sent.size>64)sent.delete(k-64);if(open_>8)return;open_++;
+ try{const r=await(await fetch('/den?n='+k+'&call='+(now()<callUntil?1:0),{cache:'no-store'})).json(),t0=sent.get(r.n);
+  if(t0!==undefined&&r.D>=0){sent.delete(r.n);heard=now();rtt=heard-t0;if(r.n>last){last=r.n;until=t0+(1-r.rho)*(r.D-r.clear);why=r.why;poll=r.poll;$('name').textContent=r.name}}}catch(e){}open_--}
+const IC={go:'<path d="M50 8 88 52H66V92H34V52H12Z" fill="#fff"/>',stop:'<path d="M32 6H68L94 32V68L68 94H32L6 68V32Z" fill="#fff"/><path d="M24 42H76V58H24Z" fill="#b0102e"/>',lost:'<path d="M50 8 96 90H4Z" fill="#ffd24a"/><path d="M45 36H55L53 66H47ZM46 72H54V80H46Z" fill="#1a1a1a"/>'};
+const WHY={agv:'Xe tự hành đang giữ giao cắt',boot:'Máy chủ vừa bật lại, chờ vài giây',idle:'Bấm Xin qua nếu bạn cần đi',share:'Nhường một lượt cho xe tự hành',ok:'Đang chuyển sang xanh'};
+function paint(){const t=now(),s=t<until?'go':t-heard>2?'lost':'stop',c=t<callUntil,key=s+why+c;
+ if(key!==shown){shown=key;document.body.className=s;$('ic').innerHTML=IC[s];$('big').textContent=s=='go'?'ĐI':s=='lost'?'MẤT LIÊN LẠC':'DỪNG';
+  $('why').textContent=s=='go'?'Giao cắt đang dành cho bạn':s=='lost'?'Dừng trước vạch, nhìn hai bên':WHY[why]||'Đang hỏi máy chủ';$('call').textContent=s=='go'?'Xin thêm thời gian':c?'Đã xin, chờ đèn xanh':'Xin qua';$('call').classList.toggle('on',c&&s!='go');if(navigator.vibrate&&s=='go')navigator.vibrate(120)}
+ $('net').textContent=s=='lost'?'không có tín hiệu':'khứ hồi '+Math.round(rtt*1000)+' ms';requestAnimationFrame(paint)}
+$('call').onclick=()=>{callUntil=now()+15;ask()};
+$('fs').onclick=async()=>{try{await document.documentElement.requestFullscreen();await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{until=-1e9});                   // vua quay lai trang: hoi lai tu dau
+(function loop(){ask();setTimeout(loop,poll*1000)})();paint();
+</script></body></html>

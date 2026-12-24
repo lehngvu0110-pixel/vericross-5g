@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vericross"
+version = "1.5.0"
+description = "VeriCross 5G: kiem chung hinh thuc va mo phong giao thuc quyen di co thoi han cho AGV tai giao cat khuat qua 5G"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Doi VeriCross, Truong DH Bach khoa DHQG-HCM" }]
+dependencies = ["numpy>=1.24", "z3-solver>=4.12", "matplotlib>=3.7"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+camera = ["opencv-python-headless>=4.8"]
+
+[project.scripts]
+vericross = "vericross.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vericross = ["*.html", "*.js", "models/*", "data/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

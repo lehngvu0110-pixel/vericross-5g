@@ -1,0 +1,2 @@
+yolox_nano.onnx: mo hinh YOLOX-Nano cua Megvii (https://github.com/Megvii-BaseDetection/YOLOX, ban phat hanh 0.1.1rc0),
+giay phep Apache 2.0 (LICENSE-YOLOX.txt), giu nguyen khong sua. Huan luyen tren COCO: co lop nguoi, xe tai, o to; KHONG co lop xe nang.

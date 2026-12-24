@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeriCross 5G mô phỏng</title>
+<meta name="claude:search" content="Trang mô phỏng tương tác một giao cắt khuất tầm nhìn trong kho: xe tự hành AGV, xe nâng, camera và máy chủ biên trao đổi quyền đi có thời hạn qua 5G, 4G hoặc Wi-Fi. Người xem so sánh song song hai thiết kế trên cùng một tình huống, xem kể chuyện từng bước, tua thời gian, xem phân bố độ trễ, chạy thống kê và ước tính sự cố mỗi năm cho cả đội xe, kèm các tính chất chứng minh bằng Z3 và kết quả kiểm chứng mô hình nhiều tác nhân. Giao diện nền xanh đậm, bảng trắng, điểm nhấn hồng cánh sen, giống poster phòng thí nghiệm.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1630,#e9eefb);--mute:light-dark(#55607a,#9aa6c4);--line:light-dark(#d9dfec,#22305a);--band:#0b1f4b;--acc:#e0115f;--ok:light-dark(#0a7d4f,#3fd69a);--warn:light-dark(#b25a00,#ffb15c);--blue:light-dark(#1f5fd6,#7fb2ff);--floor:light-dark(#e3e8f1,#0a1430);--walk:light-dark(#fbfcff,#14244d);--rack:light-dark(#cbd3e3,#1d2c57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.08;margin:0}
+h2{font-size:clamp(26px,3.4vw,40px);font-weight:800;margin-bottom:10px}
+p{margin:.4em 0}
+button,select,input{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--band);color:#fff}
+#top .kick{font-weight:600;color:#ffb3cd;font-size:15px}
+#top h1{font-size:clamp(30px,4.6vw,52px);font-weight:800;max-width:22ch;margin:6px 0 12px}
+#top .lede{max-width:70ch;color:#d6def5}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cta button{min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:700}
+.cta button.pri{background:var(--acc);border-color:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:26px}
+.fig{border-top:3px solid rgba(255,255,255,.25);padding-top:10px}
+.fig b{display:block;font-size:clamp(30px,4vw,44px);font-weight:800;line-height:1}
+.fig b.hot{color:#ff5c93}
+.fig span{color:#c4cde8;font-size:15px}
+nav.jump{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.jump .wrap{display:flex;gap:6px;overflow-x:auto;padding:8px max(4vw,16px)}
+nav.jump a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px}
+nav.jump a:hover{background:var(--line)}
+</style>
+<header id="top" class="band"><div class="wrap">
+  <div class="kick">VeriCross 5G · WIC-2026 · Đội VeriCross, ĐH Bách khoa ĐHQG-HCM</div>
+  <h1>Tính hạn quyền đi từ lúc gửi yêu cầu: không va chạm trên mọi mạng</h1>
+  <p class="lede">Xe tự hành (AGV) đi chung lối với xe nâng tại giao cắt khuất. Camera và máy chủ biên cấp cho AGV một quyền đi có thời hạn qua mạng không dây. Hai thiết kế chạy cạnh nhau trên cùng một tình huống, để bạn thấy chỗ khác nhau nằm ở đâu.</p>
+  <div class="cta"><button class="pri" id="goStory">Xem kể chuyện 5 bước</button><button id="goCmp">Mở so sánh song song</button></div>
+  <div class="figs">
+    <div class="fig"><b>12/12</b><span>phép kiểm bằng Z3 cho mọi giá trị độ trễ, đúng kỳ vọng</span></div>
+    <div class="fig"><b class="hot" id="figN">≈ 300</b><span>tình huống va chạm mỗi năm của thiết kế thông thường trên Wi-Fi 6 có chuyển vùng (200 AGV)</span></div>
+    <div class="fig"><b>0</b><span>va chạm của VeriCross sau 24,3 triệu lượt trên số đo 5G thật (CICV5G); tính hạn từ lúc nhận: 3.419</span></div>
+    <div class="fig"><b id="figS">46%</b><span>ít lần dừng thừa hơn khi dùng 5G công cộng thay 4G</span></div>
+  </div>
+</div></header>
+<nav class="jump" aria-label="Các phần"><div class="wrap"><a href="#sim">Mô phỏng</a><a href="#fleet">Quy ra đội xe</a><a href="#envelope">Đường bao</a><a href="#proof">Kiểm chứng</a><a href="#how">Cách hoạt động</a></div></nav>
+
+<style>
+#sim:fullscreen{overflow:auto;background:var(--bg)}
+.bar1{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:6px 0 14px}
+.seg2{display:inline-flex;background:var(--line);border-radius:999px;padding:4px;gap:4px}
+.seg2 button{border:0;background:transparent;color:var(--ink);font-weight:600;min-height:40px;padding:0 16px;border-radius:999px}
+.seg2 button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tbtn{white-space:nowrap;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600}
+.tbtn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.lanes{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.lanes.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){.lanes.two{grid-template-columns:minmax(0,1fr)}}
+.lane h3{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap}
+.lane canvas{width:100%;aspect-ratio:5/4;display:block;border-radius:10px;background:var(--floor)}
+.lane.two canvas{aspect-ratio:1/1}
+.pill{padding:3px 11px;border-radius:999px;background:var(--line);font-size:13px;font-weight:700;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.bad{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.pill.wait{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.play{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px}
+.play input{width:100%;accent-color:var(--acc)}
+.play .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800}
+#tc{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);min-width:64px;text-align:right}
+#tl{width:100%;height:138px;display:block;margin-top:8px}
+#cap{margin-top:10px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--blue) 10%,transparent);font-size:15px;min-height:48px}
+#cap b{color:var(--blue)}
+#story{display:none;margin-top:12px;border:2px solid var(--acc);border-radius:14px;padding:14px}
+#story.on{display:block}
+#story ol{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 10px;flex-wrap:wrap}
+#story li button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
+#story li button[aria-current=step]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#story h3{font-size:20px;margin-bottom:4px}
+#story .nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ctl label.h{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chips button{text-align:left;min-height:52px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;line-height:1.25}
+.chips button small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.seg{display:grid;gap:6px}
+.seg label{display:flex;gap:10px;align-items:flex-start;font-weight:500;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px;font-size:15px}
+.seg input{margin-top:5px;accent-color:var(--acc)}
+.seg small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+#hist{width:100%;height:120px;display:block}
+.cnt{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 8px;margin-top:6px;text-align:center;font-size:14px;align-items:center}
+.cnt b{font-size:20px;font-weight:800}
+.cnt .hd{font-size:12.5px;color:var(--mute)}
+.cnt .nm{text-align:left;font-weight:600;font-size:13.5px}
+.cnt .c{color:var(--acc)}
+.keys{font-size:12.5px;color:var(--mute);margin-top:10px}
+.keys kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--bg)}
+#log{margin:10px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--mute);max-height:120px;overflow:auto}
+#log li{padding:3px 0;border-bottom:1px dashed var(--line)}
+#log li.bad{color:var(--acc);font-weight:600}
+#log li.ok{color:var(--ok)}
+</style>
+<section id="sim" class="band"><div class="wrap">
+  <h2>Giao cắt khuất, chạy thật từng lượt</h2>
+  <div class="bar1">
+    <div class="seg2" role="group" aria-label="Chế độ xem"><button id="mOne" aria-pressed="false">Một thiết kế</button><button id="mTwo" aria-pressed="true">So sánh song song</button></div>
+    <div class="tools"><button class="tbtn" id="bStory">Kể chuyện</button><button class="tbtn" id="bFull">Toàn màn hình</button></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="lanes two" id="lanes"></div>
+      <div class="play">
+        <button class="ib" id="bPlay" aria-label="Tạm dừng">❚❚</button>
+        <input type="range" id="scrub" min="-2.5" max="10.5" step="0.01" value="0" aria-label="Tua thời gian trong lượt">
+        <span id="tc">0,00 s</span>
+      </div>
+      <canvas id="tl" aria-label="Dòng thời gian của lượt hiện tại"></canvas>
+      <div id="cap" aria-live="polite"></div>
+      <div id="story" aria-live="polite">
+        <ol id="steps"></ol>
+        <h3 id="sT"></h3><p id="sB"></p>
+        <div class="nav"><button class="tbtn" id="sPrev">Bước trước</button><button class="tbtn pri" id="sNext">Bước tiếp</button><button class="tbtn" id="sExit">Thoát kể chuyện</button></div>
+      </div>
+    </div>
+    <div class="card ctl">
+      <label class="h">Mạng kết nối</label>
+      <div class="chips" id="nets"></div>
+      <label class="h">Phân bố trễ một chiều (thang log)</label>
+      <svg id="hist" role="img" aria-label="Biểu đồ phân bố độ trễ"></svg>
+      <p class="note" id="histNote"></p>
+      <label class="h" id="dLbl">Thiết kế đối chứng (bên trái)</label>
+      <div class="seg" id="dsg">
+        <label id="lN"><input type="radio" name="d" id="dN" value="N" checked><span>N: tính hạn từ lúc nhận bản tin<small>cách làm thường gặp</small></span></label>
+        <label id="lC"><input type="radio" name="d" id="dC" value="C"><span>C: tính hạn từ lúc gửi yêu cầu<small>an toàn với mọi độ trễ, còn hở hai lỗi</small></span></label>
+        <label id="lF"><input type="radio" name="d" id="dF" value="F"><span>VeriCross đầy đủ<small>C + bù lệch đồng hồ 5% + gắn số thứ tự</small></span></label>
+      </div>
+      <label class="h">Bật lỗi để thử</label>
+      <div class="seg">
+        <label><input type="checkbox" id="fDrift"><span>Đồng hồ AGV chạy chậm 3%</span></label>
+        <label><input type="checkbox" id="fReplay"><span>Bản tin cấp quyền cũ bị phát lại</span></label>
+      </div>
+      <label class="h" for="g">Khoảng đệm g: <span id="gv">100</span> ms</label>
+      <input type="range" id="g" min="50" max="300" step="10" value="100">
+      <label class="h" for="spd">Tốc độ phát</label>
+      <select id="spd"><option value="0.5">Chậm (0,5×)</option><option value="1" selected>Thường (1×)</option><option value="2">Nhanh (2×)</option></select>
+      <div class="tools" style="margin-top:14px"><button class="tbtn pri" id="bBad" style="flex:1">Kịch bản xấu nhất</button><button class="tbtn" id="bNext" style="flex:1">Lượt ngẫu nhiên</button></div>
+      <div class="cnt" id="cnt"></div>
+      <div class="tools" style="margin-top:10px"><button class="tbtn" id="bMC" style="flex:1">Chạy 200.000 lượt</button><button class="tbtn" id="bReset">Xóa đếm</button></div>
+      <p id="mc" class="note" aria-live="polite"></p>
+      <ul id="log"></ul>
+      <p class="keys"><kbd>Space</kbd> tạm dừng · <kbd>B</kbd> kịch bản xấu · <kbd>N</kbd> lượt mới · <kbd>1</kbd>–<kbd>4</kbd> đổi mạng · <kbd>S</kbd> so sánh · <kbd>←</kbd><kbd>→</kbd> tua</p>
+    </div>
+  </div>
+  <p class="note">Mô hình: AGV 1,5 m/s, phanh 0,75 m/s², gửi yêu cầu khi cách vạch dừng 3 m; xe nâng 2 m/s; camera thấy xa 14 m; máy chủ biên xử lý 5 ms. Hai bên dùng chung một bộ độ trễ và cùng một xe nâng trong mỗi lượt.</p>
+</div></section>
+
+<style>
+#fleet{background:var(--panel);border-block:1px solid var(--line)}
+.pre{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.pre button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
+.fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 18px}
+.fin label{font-size:14px;font-weight:600;color:var(--mute)}
+.fin input{width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.rows{display:grid;gap:16px}
+.row{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+.row h3{font-size:16px;font-weight:700}
+.row small{color:var(--mute);font-size:13px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px;margin:3px 0}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--acc);min-width:3px}
+.bar i.c{background:var(--ok)}
+.bar i.s{background:var(--blue)}
+.bar em{font-style:normal;font-weight:700;flex:1;min-width:0}
+.bar i{flex:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+</style>
+<section id="fleet" class="band"><div class="wrap">
+  <h2>Quy ra cả đội xe trong một năm</h2>
+  <p>Cùng mô hình với mã tính toán trong hồ sơ: thời điểm xe nâng tới phân bố đều trong 10 giây, độ trễ một chiều dạng lognormal khớp trung vị và phân vị 99,9%. Thang dài của va chạm là thang log.</p>
+  <div class="pre" id="pre"></div>
+  <div class="fin">
+    <div><label for="nA">Số AGV</label><input id="nA" type="number" min="1" value="200"></div>
+    <div><label for="nH">Lượt qua góc khuất/giờ/AGV</label><input id="nH" type="number" min="1" value="40"></div>
+    <div><label for="nD">Giờ chạy/ngày</label><input id="nD" type="number" min="1" max="24" value="16"></div>
+    <div><label for="nY">Ngày/năm</label><input id="nY" type="number" min="1" max="366" value="300"></div>
+    <div><label for="nP">Tỷ lệ lượt có xe nâng tiếp cận (%)</label><input id="nP" type="number" min="1" max="100" value="10"></div>
+  </div>
+  <div class="legend"><span style="--c:var(--acc)">Thiết kế N: va chạm/năm</span><span style="--c:var(--ok)">VeriCross: va chạm/năm</span><span style="--c:var(--blue)">VeriCross: dừng thừa/1.000 lượt</span></div>
+  <div class="rows" id="rows"></div>
+  <p class="note" id="fnote"></p>
+</div></section>
+
+<style>
+#proof .pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pc h3{font-size:18px;font-weight:700;margin-bottom:8px}
+.pc ul{margin:0;padding:0;list-style:none}
+.pc li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.pc .try{margin-top:10px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
+.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;align-self:start}
+.tag.y{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.n{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.thr{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+.thr div{border-left:4px solid var(--acc);padding:6px 0 6px 14px}
+.thr b{font-size:30px;font-weight:800;display:block;line-height:1.1}
+.thr span{font-size:15px;color:var(--mute)}
+</style>
+<style>
+#envelope{background:var(--bg)}
+.ev{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+@media (max-width:880px){.ev{grid-template-columns:minmax(0,1fr)}}
+.ev-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.ev-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ev-tabs button{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
+.ev-tabs button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.ev-cv{width:100%;aspect-ratio:4/3;display:block}
+.ev-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.ev-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.ev-ctl label{display:block;font-weight:700;font-size:15px;margin:2px 0 6px}
+.ev-ctl label output{float:right;font-weight:800;color:var(--acc)}
+.ev-ctl input[type=range]{width:100%;accent-color:var(--acc);margin-bottom:12px}
+.ev-ctl .hint{font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.ev-rec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.ev-rec div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.ev-rec b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.ev-rec span{font-size:12px;color:var(--mute)}
+.ev-tab{width:100%;border-collapse:collapse;font-size:14px}
+.ev-tab td,.ev-tab th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ev-tab th{font-size:12px;color:var(--mute);font-weight:600;white-space:normal}
+.ev-tab td:first-child,.ev-tab th:first-child{text-align:left;white-space:normal}
+.ev-tab tr.cur td{font-weight:800}
+</style>
+<section id="envelope" class="band"><div class="wrap">
+  <h2>Đường bao vận hành</h2>
+  <p>VeriCross an toàn với mọi độ trễ, nên mạng không quyết định an toàn mà quyết định cái giá. Tốc độ và khoảng cách gửi yêu cầu nào dùng được, dừng thừa bao nhiêu, giao cắt chạy được bao nhiêu lượt mỗi giờ. Mỗi ô là một cặp (tốc độ, khoảng cách gửi yêu cầu); kéo thanh trượt để đổi tầm camera và mục tiêu.</p>
+  <div class="ev">
+    <div class="ev-card">
+      <div class="ev-tabs" id="evTabs" role="group" aria-label="Chọn mạng"></div>
+      <canvas class="ev-cv" id="evCv" role="img" aria-label="Bản đồ đường bao vận hành"></canvas>
+      <div class="ev-leg">
+        <span><i style="background:#d9dfec"></i>gửi sau điểm phải phanh</span>
+        <span><i style="background:#f6dbe5"></i>cửa sổ vượt tầm camera</span>
+        <span><i style="background:linear-gradient(90deg,#fde725,#21918c,#440154)"></i>ít đến nhiều dừng thừa</span>
+        <span><i style="background:#e0115f;border-radius:50%"></i>điểm khuyến nghị</span>
+      </div>
+    </div>
+    <div class="ev-card ev-ctl">
+      <label for="evCam">Camera nhìn dọc lối xe nâng <output id="evCamO"></output></label>
+      <input id="evCam" type="range" min="4" max="16" step="0.5" value="8">
+      <p class="hint" id="evH"></p>
+      <label for="evTgt">Mục tiêu dừng thừa <output id="evTgtO"></output></label>
+      <input id="evTgt" type="range" min="0" max="4" step="1" value="2">
+      <div class="ev-rec" id="evRec"></div>
+      <table class="ev-tab"><thead><tr><th>Mạng</th><th>Gửi yêu cầu ở</th><th>Lượt/giờ</th></tr></thead><tbody id="evTb"></tbody></table>
+    </div>
+  </div>
+</div></section>
+<script>
+(()=>{
+const D={"t":[1.0,1.054,1.11,1.169,1.232,1.298,1.367,1.441,1.518,1.599,1.685,1.775,1.87,1.97,2.076,2.187,2.304,2.427,2.557,2.694,2.839,2.99,3.151,3.319,3.497,3.684,3.882,4.09,4.308,4.539,4.782,5.038,5.308,5.592,5.892,6.207,6.54,6.89,7.259,7.648,8.057,8.489,8.943,9.422,9.927,10.458,11.018,11.608,12.23,12.885,13.574,14.301,15.067,15.874,16.724,17.62,18.563,19.557,20.604,21.708,22.87,24.095,25.385,26.744,28.176,29.685,31.275,32.95,34.714,36.573,38.531,40.594,42.768,45.058,47.471,50.013,52.691,55.513,58.486,61.617,64.917,68.393,72.055,75.914,79.979,84.262,88.774,93.527,98.536,103.812,109.371,115.228,121.398,127.898,134.747,141.963,149.565,157.573,166.011,174.901,184.267,194.134,204.529,215.481,227.02,239.177,251.984,265.478,279.693,294.671,310.45,327.074,344.588,363.04,382.48,402.961,424.539,447.273,471.223,496.457,523.041,551.049,580.557,611.645,644.397,678.904,715.258,753.559,793.911,836.423,881.212,928.4,978.114,1030.49,1085.671,1143.807,1205.056,1269.585,1337.569,1409.194,1484.654,1564.154,1647.912,1736.155,1829.123,1927.07,2030.261,2138.978,2253.517,2374.189,2501.323,2635.265,2776.379,2925.049,3081.681,3246.7,3420.555,3603.72,3796.693,4000.0],"p":{"p5g":{"name":"5G dùng riêng","surv":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.998,0.994,0.983,0.96,0.919,0.854,0.766,0.657,0.536,0.416,0.307,0.214,0.141,0.0885,0.0525,0.0297,0.0161,0.00824,0.00402,0.00187,0.000873,0.00037,0.000147,5.25e-05,2.75e-05,1.25e-05,7.5e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"s5g":{"name":"5G SA công cộng","surv":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.999,0.998,0.997,0.993,0.989,0.981,0.97,0.954,0.933,0.905,0.87,0.829,0.781,0.726,0.666,0.601,0.535,0.47,0.405,0.344,0.287,0.236,0.191,0.151,0.118,0.0906,0.068,0.0503,0.037,0.0265,0.0188,0.0131,0.00897,0.00611,0.00408,0.00266,0.00174,0.00106,0.000672,0.000428,0.000275,0.00015,8e-05,5e-05,2.75e-05,1.75e-05,1.5e-05,1e-05,2.5e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"lte":{"name":"4G LTE","surv":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.999,0.999,0.999,0.997,0.996,0.993,0.99,0.985,0.978,0.969,0.957,0.942,0.923,0.899,0.871,0.839,0.802,0.762,0.716,0.667,0.615,0.561,0.508,0.454,0.401,0.351,0.303,0.259,0.219,0.182,0.15,0.122,0.0981,0.0775,0.0607,0.0469,0.0361,0.0272,0.0205,0.015,0.011,0.00796,0.00575,0.0041,0.00284,0.00198,0.00131,0.000883,0.000583,0.000393,0.00027,0.000162,0.000103,6.5e-05,3.75e-05,2e-05,1.75e-05,1e-05,1e-05,5e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"wifi":{"name":"Wi-Fi 6 có chuyển vùng","surv":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.999,0.997,0.993,0.987,0.978,0.967,0.953,0.936,0.917,0.896,0.874,0.85,0.824,0.798,0.77,0.741,0.712,0.682,0.653,0.623,0.592,0.563,0.534,0.505,0.477,0.45,0.423,0.397,0.372,0.348,0.325,0.303,0.282,0.262,0.243,0.225,0.207,0.191,0.176,0.162,0.149,0.136,0.125,0.114,0.103,0.0942,0.0856,0.0776,0.0702,0.0635,0.0574,0.0515,0.0464,0.0416,0.0375,0.0337,0.0302,0.027,0.0241,0.0214,0.0192,0.0169,0.0151,0.0133,0.0119,0.0105,0.00933,0.00828,0.00721,0.00642,0.00566,0.00501,0.0044,0.0038,0.00331,0.00289,0.00252,0.00214,0.00186,0.00165,0.0014,0.00122,0.00104,0.000868,0.000742,0.00063,0.000537,0.000467,0.00039,0.000347,0.00028,0.000258,0.000212,0.000182,0.000152,0.000138,0.000123,0.000108,8.5e-05,6.75e-05,5.25e-05,4.25e-05,3.25e-05,2.5e-05,2.25e-05,1.25e-05,1e-05,7.5e-06,7.5e-06,5e-06,5e-06,5e-06,2.5e-06,2.5e-06,2.5e-06,2.5e-06,2.5e-06,2.5e-06,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}}};
+const P={a:.75,tr:.1,m:.2,L:4,g:.1,rho:.05,vf:1.5};
+const V=[],S=[];for(let v=.5;v<=2.0001;v+=.05)V.push(+v.toFixed(2));for(let s=1;s<=8.0001;s+=.1)S.push(+s.toFixed(1));
+const TG=[.01,.1,1,10,100];
+let key="s5g";
+const $=id=>document.getElementById(id);
+const lt=D.t.map(Math.log);
+function surv(k,tms){const p=D.p[k].surv;if(tms<=D.t[0])return p[0];if(tms>=D.t[D.t.length-1])return p[p.length-1];
+  const x=Math.log(tms);let i=1;while(lt[i]<x)i++;const f=(x-lt[i-1])/(lt[i]-lt[i-1]);return p[i-1]+(p[i]-p[i-1])*f}
+function grid(k,cam,tgt){const H=cam/P.vf,cells=[];let best=null,vmin=1e9,vmax=-1;
+  for(let i=0;i<V.length;i++){const v=V[i],sd=v*v/(2*P.a)+v*P.tr+P.m;
+    for(let j=0;j<S.length;j++){const s=S[j],td=(s-sd)/v,tc=(s+P.L)/v,phys=td>0,feas=phys&&(tc+P.g)/(1-P.rho)<=H;
+      const st=phys?surv(k,td*1000)*1000:1e3,hold=(tc+P.g)/(1-P.rho);
+      cells.push({i,j,phys,feas,st});
+      if(feas&&st<=tgt){if(!best||hold<best.hold)best={v,s,st,hold,td};vmin=Math.min(vmin,v);vmax=Math.max(vmax,v)}}}
+  return {cells,best,H,vr:best?[vmin,vmax]:null}}
+const vn=(x,d=1)=>x.toFixed(d).replace(".",",");
+function color(st){const t=Math.min(1,Math.max(0,(Math.log10(Math.max(st,1e-2))+2)/5));
+  const c=[[253,231,37],[94,201,98],[33,145,140],[59,82,139],[68,1,84]];const x=t*4,i=Math.min(3,Math.floor(x)),f=x-i;
+  return "rgb("+c[i].map((a,k)=>Math.round(a+(c[i+1][k]-a)*f)).join(",")+")"}
+function draw(){
+  const cam=+$("evCam").value,tgt=TG[+$("evTgt").value],G=grid(key,cam,tgt);
+  $("evCamO").textContent=vn(cam)+" m";$("evTgtO").textContent="≤ "+String(tgt).replace(".",",")+" / 1.000 lượt";
+  $("evH").textContent="Xe nâng 1,5 m/s nên máy chủ chỉ cấp được cửa sổ dài tối đa H = "+vn(G.H)+" s.";
+  const cv=$("evCv"),dpr=window.devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr;
+  const x=cv.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,W,Hh);
+  const ml=46,mb=40,mt=10,mr=10,pw=W-ml-mr,ph=Hh-mt-mb,cw=pw/V.length,ch=ph/S.length;
+  for(const c of G.cells){x.fillStyle=!c.phys?"#d9dfec":!c.feas?"#f6dbe5":color(c.st);
+    x.fillRect(ml+c.i*cw,mt+ph-(c.j+1)*ch,Math.ceil(cw)+.5,Math.ceil(ch)+.5)}
+  const ink=getComputedStyle(document.body).color;x.fillStyle=ink;x.strokeStyle=ink;x.lineWidth=1;
+  x.font="12px system-ui,sans-serif";x.textAlign="center";x.textBaseline="top";
+  for(const v of [.5,1,1.5,2]){const px=ml+((v-.5)/.05+.5)*cw;x.fillText(vn(v),px,mt+ph+6)}
+  x.fillText("Tốc độ AGV (m/s)",ml+pw/2,mt+ph+22);
+  x.textAlign="right";x.textBaseline="middle";
+  for(const s of [1,2,4,6,8]){const py=mt+ph-((s-1)/.1+.5)*ch;x.fillText(String(s),ml-6,py)}
+  x.save();x.translate(12,mt+ph/2);x.rotate(-Math.PI/2);x.textAlign="center";x.fillText("Gửi yêu cầu cách vạch (m)",0,0);x.restore();
+  if(G.best){const px=ml+((G.best.v-.5)/.05+.5)*cw,py=mt+ph-((G.best.s-1)/.1+.5)*ch;
+    x.beginPath();x.arc(px,py,7,0,7);x.fillStyle="#e0115f";x.fill();x.lineWidth=2;x.strokeStyle="#fff";x.stroke()}
+  const R=$("evRec");
+  R.innerHTML=G.best?'<div><b>'+vn(G.best.v,2)+' m/s</b><span>tốc độ khuyến nghị</span></div><div><b>'+vn(G.best.s)+' m</b><span>gửi yêu cầu cách vạch</span></div><div><b>'+Math.round(3600/G.best.hold)+'</b><span>lượt/giờ tối đa</span></div><div><b>'+vn(G.best.st,2)+'</b><span>dừng thừa / 1.000 lượt</span></div>'
+    :'<div style="grid-column:1/-1"><b>Không có điểm nào</b><span>tầm camera quá ngắn hoặc mục tiêu quá chặt cho mạng này</span></div>';
+  let h="";for(const k of Object.keys(D.p)){const g=grid(k,cam,tgt);
+    h+='<tr class="'+(k===key?"cur":"")+'"><td>'+D.p[k].name+'</td><td>'+(g.best?vn(g.best.s)+" m":"không có")+'</td><td>'+(g.best?Math.round(3600/g.best.hold):"0")+'</td></tr>'}
+  $("evTb").innerHTML=h;
+  for(const b of $("evTabs").children)b.setAttribute("aria-pressed",b.dataset.k===key);
+}
+for(const k of Object.keys(D.p)){const b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=D.p[k].name;b.onclick=()=>{key=k;draw()};$("evTabs").appendChild(b)}
+$("evCam").oninput=draw;$("evTgt").oninput=draw;addEventListener("resize",draw);draw();
+})();
+</script>
+
+<section id="proof" class="band"><div class="wrap">
+  <h2>Chứng minh cho mọi độ trễ, không chỉ thử</h2>
+  <p>Mô phỏng chỉ thử được hữu hạn trường hợp. Bộ giải SMT Z3 xét cùng lúc mọi giá trị thực của độ trễ, thời điểm xe nâng tới và hình học giao cắt. "Chứng minh" nghĩa là Z3 khẳng định không tồn tại kịch bản vi phạm; "phản ví dụ" nghĩa là Z3 đưa ra một kịch bản va chạm cụ thể. Bấm "Xem trên mô phỏng" để chạy lại phản ví dụ đó.</p>
+  <div class="pg">
+    <div class="pc"><h3>Mốc tính thời hạn</h3><ul>
+      <li><span class="tag n">Phản ví dụ</span>N: tính từ lúc nhận bản tin có thể gây va chạm</li>
+      <li><span class="tag y">Chứng minh</span>N chỉ an toàn khi trễ chiều xuống không vượt g, tức là phụ thuộc mạng</li>
+      <li><span class="tag y">Chứng minh</span>C: tính từ lúc gửi an toàn với mọi độ trễ và mọi hình học</li></ul>
+      <button class="try" data-step="1">Xem trên mô phỏng</button></div>
+    <div class="pc"><h3>Đồng hồ AGV lệch nhịp</h3><ul>
+      <li><span class="tag n">Phản ví dụ</span>C không bù lệch gây va chạm khi đồng hồ AGV chạy chậm</li>
+      <li><span class="tag y">Chứng minh</span>C+ nhân thời hạn với (1 − ρ) an toàn với mọi độ lệch đến 5%</li></ul>
+      <button class="try" data-step="2">Xem trên mô phỏng</button></div>
+    <div class="pc"><h3>Bản tin cũ đến trễ</h3><ul>
+      <li><span class="tag n">Phản ví dụ</span>Không gắn số thứ tự: AGV ghép bản tin cũ với yêu cầu mới và đi sai</li>
+      <li><span class="tag y">Chứng minh</span>Gắn số thứ tự, tính từ đúng yêu cầu gốc: an toàn</li></ul>
+      <button class="try" data-step="3">Xem trên mô phỏng</button></div>
+    <div class="pc"><h3>Hai AGV cùng giao cắt</h3><ul>
+      <li><span class="tag n">Phản ví dụ</span>Bắt đầu tính từ lúc gửi, kết thúc tính từ lúc nhận: hai xe chồng lấn</li>
+      <li><span class="tag y">Chứng minh</span>Bắt đầu từ lúc nhận, kết thúc từ lúc gửi: loại trừ tuyệt đối</li></ul></div>
+  </div>
+  <div class="thr">
+    <div><b>&gt; 100 ms</b><span>trễ chiều xuống tối thiểu để thiết kế N gây va chạm (với g = 100 ms)</span></div>
+    <div><b>&gt; 2,14%</b><span>độ lệch đồng hồ tối thiểu để thiết kế C chưa bù lệch gây va chạm (bằng g chia thời gian qua giao cắt)</span></div>
+    <div><b>&gt; 100 ms</b><span>độ trễ của bản tin cũ đủ để gây va chạm khi không gắn số thứ tự</span></div>
+  </div>
+  <style>
+  #proof h3.sub{font-size:clamp(22px,2.6vw,30px);font-weight:800;margin:34px 0 8px}
+  .mcg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:12px}
+  .mcg div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+  .mcg small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+  .rules{counter-reset:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0 0;padding:0;list-style:none}
+  .rules li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 52px;position:relative;font-size:15px}
+  .rules li::before{counter-increment:r;content:counter(r);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center}
+  .rules b{display:block;margin-bottom:2px}
+  </style>
+  <h3 class="sub">Kiểm chứng cả hệ: hai AGV, xe nâng, mạng mất gói</h3>
+  <p>Bộ kiểm chứng mô hình duyệt vét cạn mọi hành vi có thể của hai AGV cùng một giao cắt, xe nâng xuất hiện bất kỳ lúc nào, và một mạng có thể mất gói, lặp gói, đảo thứ tự. Thời gian được mã hóa tương đối nên kết quả đúng với mọi thời điểm, không chỉ trong một khoảng giới hạn.</p>
+  <div class="mcg">
+    <div><span class="tag y">An toàn</span><span>VeriCross, máy chủ chừa khoảng khứ hồi<small>47.612 trạng thái, không vi phạm</small></span></div>
+    <div><span class="tag y">An toàn</span><span>VeriCross, máy chủ cấp cửa sổ sát<small>344.948 trạng thái: an toàn không phụ thuộc cách máy chủ cấp cửa sổ</small></span></div>
+    <div><span class="tag n">Phản ví dụ</span><span>Bắt đầu tính từ lúc gửi, kết thúc từ lúc nhận<small>B vào sớm khi A còn trong giao cắt</small></span></div>
+    <div><span class="tag n">Phản ví dụ</span><span>Không kiểm tra số thứ tự bản tin<small>quyền cũ ghép với yêu cầu mới làm cửa sổ dài ra</small></span></div>
+    <div><span class="tag y">An toàn</span><span>Thời gian liên tục (ô-tô-mát thời gian)<small>10.198 vùng, không va chạm, không kẹt; thiết kế tính hạn từ lúc nhận lộ kịch bản va chạm</small></span></div>
+    <div><span class="tag y">Không chờ mãi</span><span>Mạng không mất gói, một xe nâng<small>không có vòng lặp, cả hai AGV qua trong tối đa 58 nhịp</small></span></div>
+    <div><span class="tag n">Chờ mãi</span><span>Chu kỳ gửi lại 3 nhịp, khứ hồi tối đa 6 nhịp<small>quyền luôn về sau yêu cầu mới nên bị bỏ qua mãi</small></span></div>
+  </div>
+  <h3 class="sub">Ba ràng buộc để AGV không chờ mãi</h3>
+  <ol class="rules">
+    <li><b>Gửi lại chậm hơn khứ hồi</b>Chu kỳ gửi lại yêu cầu phải dài hơn thời gian khứ hồi tối đa của mạng.</li>
+    <li><b>Cửa sổ đủ một vòng khứ hồi</b>Cửa sổ xin từ vạch dừng phải đủ cho một vòng khứ hồi cộng thời gian qua giao cắt; khi xếp sau xe khác, máy chủ chừa thêm một vòng.</li>
+    <li><b>Camera nhìn đủ xa</b>Tầm quan sát phải bao được cửa sổ đó. Mẫu: 5,6 s ≥ khoảng 0,6 s khứ hồi + 3,3 s qua giao cắt từ vạch dừng.</li>
+  </ol>
+  <style>
+  .tp{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .tp-tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .tp-tabs button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px}
+  .tp-tabs button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+  .tpwhy{margin:12px 0 0;font-size:15px;max-width:none}
+  .tpgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+  @media (max-width:820px){.tpgrid{grid-template-columns:minmax(0,1fr)}}
+  .tpcard{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);min-width:0}
+  .tpcard h4{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 10px}
+  .tp-lanes{display:grid;grid-template-columns:22px repeat(8,minmax(0,1fr)) minmax(34px,1.6fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:4px 3px;align-items:center}
+  .tp-lanes .tp-ln{font-weight:800;font-size:14px;text-align:center}
+  .tp-lanes .tp-c{height:34px;border-radius:6px;background:var(--floor);display:grid;place-items:center;position:relative}
+  .tp-lanes .tp-c.tp-stopl{box-shadow:inset -3px 0 0 var(--warn)}
+  .tp-lanes .tp-x{grid-column:10;grid-row:1 / span 2;height:auto;align-self:stretch;background:light-dark(#fde3ec,#3b1028);border:2px dashed var(--acc);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;border-radius:8px;padding:4px 0}
+  .tp-lanes .tp-x.tp-boom{background:var(--acc);border-style:solid;animation:tpb .6s ease 2}
+  @keyframes tpb{50%{transform:scale(1.04)}}
+  .tp-lanes .tp-done{grid-column:11}
+  .tp-lanes .tp-ax{grid-column:2 / span 9;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;padding:0 2px}
+  .tp-chip{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--blue);line-height:1}
+  .tp-chip.tp-brake{background:var(--warn)}.tp-chip.tp-stop{background:var(--warn);box-shadow:0 0 0 3px light-dark(#ffe2c2,#4a2a00)}
+  .tp-chip.tp-cross{background:var(--acc)}.tp-chip.tp-done{background:var(--ok)}
+  .tp-chip.tp-fk{background:#6b7280;border-radius:6px;width:30px;font-size:11px}
+  .tpstat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;font-size:14px}
+  .tpstat div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+  .tpstat b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+  .tp-fly{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:30px;align-items:center;font-size:14px}
+  .tp-fly .tp-m{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+  .tp-fly .tp-m.tp-req{border-color:var(--blue);color:var(--blue)}
+  .tp-fly .tp-m.tp-grant{border-color:var(--ok);color:var(--ok)}
+  .tp-fly .tp-m.tp-stale{border-color:var(--warn);color:var(--warn);text-decoration:line-through}
+  .tp-tl .tp-row{margin-bottom:8px}
+  .tp-tl .tp-lab{font-size:13px;font-weight:600;margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
+  .tp-tl .tp-lab span{color:var(--mute);font-weight:500;white-space:nowrap}
+  .tp-tl .tp-bar{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));height:16px;background:var(--floor);border-radius:4px;position:relative;overflow:hidden}
+  .tp-tl .tp-bar i{display:block;height:100%;border-radius:3px;grid-row:1}
+  .tp-tl .tp-bar .tp-now{grid-row:1;border-left:2px solid var(--ink);opacity:.55;z-index:2}
+  .tp-tl .tp-ticks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));font-size:11px;color:var(--mute);margin-top:2px}
+  .tp-tl .tp-ticks span{text-align:left}
+  .tp-log{list-style:none;margin:0;padding:0;font-size:14px;max-height:260px;overflow:auto}
+  .tp-log li{padding:6px 0 6px 10px;border-left:3px solid var(--line);margin-left:2px}
+  .tp-log li.tp-cur{border-left-color:var(--acc);font-weight:600}
+  .tp-log li.tp-bad{color:var(--acc);font-weight:800}
+  .tp-log li small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+  .tpctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+  .tpctl button{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;white-space:nowrap}
+  .tpctl button.tp-pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  .tpctl input{flex:1 1 160px;min-width:120px;accent-color:var(--acc)}
+  .tpctl output{font-variant-numeric:tabular-nums;font-weight:700;min-width:92px;text-align:right}
+  </style>
+  <h3 class="sub">Xem lại phản ví dụ do máy tìm ra</h3>
+  <p>Bộ kiểm chứng trả về đường đi ngắn nhất tới trạng thái xấu. Các khung dưới đây vẽ lại đúng từng trạng thái trong đường đi đó, không thêm thắt. Trục thời gian tính theo nhịp, mốc 0 là nhịp hiện tại.</p>
+  <div class="tp" id="tp">
+    <div class="tp-tabs" role="group" aria-label="Chọn phản ví dụ" id="tpPick"></div>
+    <p class="tpwhy" id="tpWhy"></p>
+    <div class="tpgrid">
+      <div class="tpcard">
+        <h4>Giao cắt</h4>
+        <div class="tp-lanes" id="tpLanes"></div>
+        <div class="tp-fly" id="tpFly"></div>
+      </div>
+      <div class="tpcard tp-tl">
+        <h4>Cửa sổ quyền đi theo thời gian</h4>
+        <div id="tpTl"></div>
+      </div>
+    </div>
+    <div class="tpcard" style="margin-top:16px"><h4>Diễn biến</h4><ol class="tp-log" id="tpLog" aria-live="polite"></ol></div>
+    <div class="tpctl">
+      <button id="tpPrev" type="button">Lùi</button>
+      <button id="tpPlay" type="button" class="tp-pri">Phát</button>
+      <button id="tpNext" type="button">Tới</button>
+      <input id="tpRange" type="range" min="0" value="0" aria-label="Nhịp">
+      <output id="tpOut">Nhịp 0</output>
+    </div>
+  </div>
+  <script>
+  (()=>{
+  const DATA={"naive_tight":{"title":"Ngây thơ (bắt đầu từ lúc gửi, kết thúc từ lúc nhận), cửa sổ sát","got":"unsafe","final":"agv","states":319478,"steps":[{"agv":[{"id":"A","mode":"approach","label":"đang tới","dist":5,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":7,"window":null}],"msgs":[],"res":[],"fork":null},{"agv":[{"id":"A","mode":"approach","label":"đang tới","dist":4,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":6,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false}],"res":[],"fork":null},{"agv":[{"id":"A","mode":"approach","label":"đang tới","dist":3,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":5,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false}],"res":[],"fork":null},{"agv":[{"id":"A","mode":"brake","label":"đang phanh","dist":2,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":4,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false}],"res":[],"fork":null},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":3,"window":null}],"msgs":[{"kind":"grant","who":"B","stale":false}],"res":[[-1,6,1]],"fork":null},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":2,"window":[-3,6]}],"msgs":[{"kind":"req","who":"A","stale":false}],"res":[[-2,5,1]],"fork":null},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":1,"window":[-4,5]}],"msgs":[{"kind":"req","who":"A","stale":false}],"res":[[-3,4,1]],"fork":11},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"cross","label":"TRONG GIAO CẮT","dist":3,"window":null}],"msgs":[{"kind":"grant","who":"A","stale":false}],"res":[[-4,3,1],[3,10,0]],"fork":10},{"agv":[{"id":"A","mode":"cross","label":"TRONG GIAO CẮT","dist":4,"window":null},{"id":"B","mode":"cross","label":"TRONG GIAO CẮT","dist":2,"window":null}],"msgs":[],"res":[[-5,2,1],[2,9,0]],"fork":9}]},"noseq":{"title":"Không kiểm tra số thứ tự bản tin","got":"unsafe","final":"agv","states":109805,"steps":[{"agv":[{"id":"A","mode":"approach","label":"đang tới","dist":5,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":5,"window":null}],"msgs":[],"res":[],"fork":null},{"agv":[{"id":"A","mode":"approach","label":"đang tới","dist":4,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":4,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false}],"res":[],"fork":null},{"agv":[{"id":"A","mode":"approach","label":"đang tới","dist":3,"window":null},{"id":"B","mode":"approach","label":"đang tới","dist":3,"window":null}],"msgs":[{"kind":"grant","who":"A","stale":false},{"kind":"grant","who":"B","stale":false}],"res":[[-1,6,0],[6,9,1]],"fork":null},{"agv":[{"id":"A","mode":"brake","label":"đang phanh","dist":2,"window":null},{"id":"B","mode":"brake","label":"đang phanh","dist":2,"window":null}],"msgs":[{"kind":"grant","who":"A","stale":false}],"res":[[-2,5,0],[5,8,1]],"fork":null},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"grant","who":"A","stale":false}],"res":[[-3,4,0],[4,7,1]],"fork":null},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":[-1,6]},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false}],"res":[[-4,3,0],[3,6,1]],"fork":null},{"agv":[{"id":"A","mode":"cross","label":"TRONG GIAO CẮT","dist":4,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"req","who":"B","stale":false}],"res":[[-5,2,0],[2,5,1]],"fork":null},{"agv":[{"id":"A","mode":"cross","label":"TRONG GIAO CẮT","dist":4,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"grant","who":"B","stale":false}],"res":[[-6,1,0],[1,4,1],[1,12,1]],"fork":null},{"agv":[{"id":"A","mode":"cross","label":"TRONG GIAO CẮT","dist":3,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":[1,9]}],"msgs":[],"res":[[0,3,1],[0,11,1]],"fork":11},{"agv":[{"id":"A","mode":"cross","label":"TRONG GIAO CẮT","dist":2,"window":null},{"id":"B","mode":"cross","label":"TRONG GIAO CẮT","dist":4,"window":null}],"msgs":[],"res":[[-1,2,1],[-1,10,1]],"fork":10}]},"live_short_retry":{"title":"Chu kỳ gửi lại 3 nhịp < khứ hồi 6 nhịp: có vòng chờ mãi","got":"starve","final":"cycle","states":177091,"steps":[{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false},{"kind":"grant","who":"A","stale":true}],"res":[[-10,1,0],[-7,4,0],[-4,7,0],[-1,10,0]],"fork":"gone"},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false}],"res":[[-8,3,0],[-5,6,0],[-2,9,0]],"fork":"gone"},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false}],"res":[[-9,2,0],[-6,5,0],[-3,8,0]],"fork":"gone"},{"agv":[{"id":"A","mode":"stop","label":"dừng chờ","dist":1,"window":null},{"id":"B","mode":"stop","label":"dừng chờ","dist":1,"window":null}],"msgs":[{"kind":"req","who":"A","stale":false},{"kind":"req","who":"B","stale":false},{"kind":"grant","who":"A","stale":true}],"res":[[-10,1,0],[-7,4,0],[-4,7,0],[-1,10,0]],"fork":"gone"}]}};
+  const INFO={
+    naive_tight:{name:"Bắt đầu từ lúc gửi",why:"Yêu cầu đầu tiên của A bị mất, A dừng ở vạch rồi xin lại. Máy chủ xếp A sau B và chỉ giữ chỗ cho A từ vài nhịp sau. Thiết kế đối chứng tính đầu cửa sổ từ lúc gửi yêu cầu, vốn sớm hơn lúc nhận đúng một vòng khứ hồi, nên A tưởng cửa sổ đã mở và vào giao cắt khi B chưa ra."},
+    noseq:{name:"Không kiểm tra số thứ tự",why:"A dừng ở vạch và gửi yêu cầu mới; ngay sau đó bản tin cấp quyền của yêu cầu cũ mới tới. Không kiểm tra số thứ tự, A ghép quyền cũ với thời điểm gửi yêu cầu mới nên tưởng cửa sổ kéo dài tới +6, trong khi máy chủ chỉ giữ chỗ tới +3. A khởi động từ vạch dừng nên qua chậm, vẫn còn trong giao cắt khi máy chủ đã cấp chỗ cho B."},
+    live_short_retry:{name:"Gửi lại quá nhanh",why:"Hai AGV dừng chờ. A gửi lại yêu cầu mỗi 3 nhịp, còn một vòng khứ hồi có thể tới 6 nhịp, nên mỗi lần quyền về thì A đã gửi yêu cầu mới, quyền bị coi là cũ và bỏ qua. Giao cắt bị giữ chỗ liên tục cho A nên B cũng không đi được. Sau 3 nhịp hệ quay về đúng trạng thái ban đầu: vòng này lặp mãi."}
+  };
+  const T0=-6,T1=14,N=T1-T0;
+  const $=id=>document.getElementById(id);
+  let key=Object.keys(DATA)[0],k=0,timer=null;
+  const pick=$("tpPick");
+  for(const kk of Object.keys(DATA)){
+    const b=document.createElement("button");b.type="button";b.textContent=(INFO[kk]||{name:kk}).name;b.dataset.k=kk;
+    b.onclick=()=>{key=kk;k=0;stop();render()};pick.appendChild(b);
+  }
+  const VERB={brake:"không kịp có quyền, bắt đầu phanh",stop:"dừng ở vạch chờ",cross:"vào giao cắt",done:"đã qua giao cắt",approach:"đang tới"};
+  function cnt(msgs){const c={};for(const m of msgs){const t=m.kind+m.who+(m.stale?"s":"");c[t]=(c[t]||0)+1}return c}
+  function fmt(w){return "["+(w[0]>0?"+":"")+w[0]+", "+(w[1]>0?"+":"")+w[1]+")"}
+  function events(steps,i){
+    const cur=steps[i],ev=[];
+    if(i===0){ev.push("Trạng thái ban đầu: "+cur.agv.map(a=>a.id+" "+a.label).join(", "));return ev}
+    const pre=steps[i-1],cp=cnt(pre.msgs),cc=cnt(cur.msgs);
+    for(const id of "AB"){
+      const a0=pre.agv["AB".indexOf(id)],a1=cur.agv["AB".indexOf(id)];
+      const dReq=(cc["req"+id]||0)-(cp["req"+id]||0);
+      const gNew=(cc["grant"+id]||0)+(cc["grant"+id+"s"]||0),gOld=(cp["grant"+id]||0)+(cp["grant"+id+"s"]||0);
+      const resN=cur.res.filter(r=>r[2]==="AB".indexOf(id)).length,resO=pre.res.filter(r=>r[2]==="AB".indexOf(id)).length;
+      if(gNew>gOld){const r=cur.res.filter(r=>r[2]==="AB".indexOf(id)).slice(-1)[0];ev.push("Máy chủ cấp quyền cho "+id+(r&&resN>resO?", giữ chỗ "+fmt(r):""))}
+      if(dReq>0)ev.push(id+" gửi yêu cầu quyền đi");
+      else if(dReq<0&&!(gNew>gOld))ev.push("Yêu cầu của "+id+" không còn trên đường truyền (đã tới máy chủ hoặc bị mất)");
+      if(a1.window&&!a0.window)ev.push("Quyền đến "+id+": "+id+" tin cửa sổ là "+fmt(a1.window));
+      else if(gNew<gOld&&!a1.window&&a1.mode===a0.mode)ev.push("Bản tin cấp quyền cho "+id+" tới nhưng bị bỏ qua vì đã cũ");
+      if(a1.mode==="cross"&&gNew<gOld&&!a0.window)ev.push("Quyền đến "+id+", "+id+" tính ra cửa sổ đã mở nên đi ngay");
+      if(a1.mode!==a0.mode)ev.push(id+" "+VERB[a1.mode]+(a1.mode==="cross"&&a0.mode==="stop"?" từ vạch dừng (khởi động chậm, chiếm "+a1.dist+" nhịp)":""));
+    }
+    if(pre.fork===null&&typeof cur.fork==="number")ev.push("Camera thấy xe nâng, nó sẽ vào giao cắt sau "+cur.fork+" nhịp");
+    if(!ev.length)ev.push("Các bản tin tiếp tục trên đường truyền");
+    return ev;
+  }
+  function lanes(st,last,final){
+    const L=$("tpLanes");L.innerHTML="";
+    const boom=last&&final==="agv";
+    const x=document.createElement("div");x.className="tp-c tp-x"+(boom?" tp-boom":"");
+    st.agv.forEach((a,i)=>{
+      const row=i+1;
+      const ln=document.createElement("div");ln.className="tp-ln";ln.style.gridRow=row;ln.style.gridColumn=1;ln.textContent=a.id;L.appendChild(ln);
+      for(let j=0;j<8;j++){const c=document.createElement("div");c.className="tp-c"+(j===7?" tp-stopl":"");c.style.gridRow=row;c.style.gridColumn=j+2;
+        const d=8-j;if((a.mode==="approach"||a.mode==="brake"||a.mode==="stop")&&Math.min(a.dist,8)===d){c.innerHTML='<span class="tp-chip tp-'+a.mode+'" title="'+a.id+' '+a.label+'">'+a.id+'</span>'}
+        L.appendChild(c)}
+      const dn=document.createElement("div");dn.className="tp-c tp-done";dn.style.gridRow=row;
+      if(a.mode==="done")dn.innerHTML='<span class="tp-chip tp-done">'+a.id+'</span>';L.appendChild(dn);
+      if(a.mode==="cross"){const ch=document.createElement("span");ch.className="tp-chip tp-cross";ch.textContent=a.id;ch.title=a.id+" trong giao cắt";x.appendChild(ch)}
+    });
+    if(typeof st.fork==="number"&&st.fork<=0){const f=document.createElement("span");f.className="tp-chip tp-fk";f.textContent="xe nâng";x.appendChild(f)}
+    L.appendChild(x);
+    const ax=document.createElement("div");ax.className="tp-ax";ax.style.gridRow=3;ax.innerHTML="<span>xa</span><span>vạch dừng</span><span>giao cắt</span>";L.appendChild(ax);
+    const fly=$("tpFly");
+    const ms=st.msgs.map(m=>'<span class="tp-m tp-'+(m.stale?"stale":m.kind)+'">'+(m.kind==="req"?"yêu cầu "+m.who+" ↑":"cấp quyền "+m.who+" ↓"+(m.stale?" (cũ)":""))+"</span>");
+    let fk="";if(typeof st.fork==="number"&&st.fork>0)fk='<span class="tp-m">xe nâng vào sau '+st.fork+' nhịp</span>';
+    else if(st.fork==="gone")fk='<span class="tp-m">xe nâng đã qua</span>';
+    fly.innerHTML='<b style="font-size:13px;color:var(--mute)">Trên đường truyền:</b> '+(ms.join("")||'<span style="color:var(--mute)">không có bản tin</span>')+fk;
+  }
+  function bar(label,note,spans,color){
+    let h='<div class="tp-row"><div class="tp-lab">'+label+'<span>'+note+'</span></div><div class="tp-bar">';
+    for(const [s,e] of spans){const a=Math.max(s,T0),b=Math.min(e,T1);if(b<=a)continue;h+='<i style="grid-column:'+(a-T0+1)+' / '+(b-T0+1)+';background:'+color+'"></i>'}
+    h+='<i class="tp-now" style="grid-column:'+(-T0+1)+' / span 1"></i></div></div>';return h;
+  }
+  function timeline(st){
+    let h="";const sp=(w)=>w?fmt(w):"chưa có";
+    for(const [i,id] of [[0,"A"],[1,"B"]]){
+      const rs=st.res.filter(r=>r[2]===i).map(r=>[r[0],r[1]]);
+      h+=bar("Máy chủ giữ chỗ cho "+id,rs.length?rs.length+" khoảng":"không",rs,"color-mix(in srgb,var(--blue) 55%,transparent)");
+      const w=st.agv[i].window;
+      h+=bar(id+" tin mình được đi",sp(w),w?[w]:[],"var(--ok)");
+    }
+    if(typeof st.fork==="number")h+=bar("Xe nâng chiếm giao cắt","từ "+(st.fork>0?"+":"")+st.fork,[[st.fork,st.fork+3]],"#6b7280");
+    let t='<div class="tp-ticks">';for(let x=T0;x<T1;x++)t+="<span>"+(x%4===0?(x>0?"+":"")+x:"")+"</span>";
+    $("tpTl").innerHTML=h+t+"</div>";
+  }
+  function render(){
+    const d=DATA[key],steps=d.steps,n=steps.length;
+    for(const b of pick.children)b.setAttribute("aria-pressed",b.dataset.k===key);
+    $("tpWhy").textContent=(INFO[key]||{}).why||"";
+    const r=$("tpRange");r.max=n-1;r.value=k;
+    const last=k===n-1;
+    $("tpOut").textContent="Nhịp "+k+" / "+(n-1);
+    lanes(steps[k],last,d.final);timeline(steps[k]);
+    const log=$("tpLog");let h="";
+    for(let i=0;i<=k;i++){const ev=events(steps,i);h+='<li class="'+(i===k?"tp-cur":"")+'"><small>Nhịp '+i+'</small>'+ev.join(". ")+'.</li>'}
+    if(last){h+=d.final==="agv"?'<li class="tp-bad">Va chạm: hai AGV cùng trong giao cắt. Đây là trạng thái thứ '+(n-1)+' trên đường đi ngắn nhất, trong số '+d.states.toLocaleString("vi-VN")+' trạng thái đã duyệt.</li>':'<li class="tp-bad">Trạng thái này trùng nhịp 0: hệ đã quay vòng và có thể lặp mãi, AGV không bao giờ được đi.</li>'}
+    log.innerHTML=h;log.scrollTop=log.scrollHeight;
+    $("tpPrev").disabled=k===0;$("tpNext").disabled=last;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=null}$("tpPlay").textContent="Phát"}
+  $("tpPrev").onclick=()=>{stop();if(k>0){k--;render()}};
+  $("tpNext").onclick=()=>{stop();if(k<DATA[key].steps.length-1){k++;render()}};
+  $("tpRange").oninput=e=>{stop();k=+e.target.value;render()};
+  $("tpPlay").onclick=()=>{if(timer){stop();return}
+    if(k>=DATA[key].steps.length-1)k=0;render();$("tpPlay").textContent="Dừng";
+    timer=setInterval(()=>{if(k>=DATA[key].steps.length-1){stop();return}k++;render()},matchMedia("(prefers-reduced-motion: reduce)").matches?2200:1300)};
+  render();
+  })();
+  </script>
+  <style>
+  .lv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+  @media (max-width:820px){.lv{grid-template-columns:minmax(0,1fr)}}
+  .lv-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+  .lv-card h4{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 10px}
+  .lv-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;font-size:14px;text-align:center}
+  .lv-flow div{border:1px solid var(--line);border-radius:10px;padding:10px 6px;background:var(--bg);font-weight:700;min-width:0}
+  .lv-flow small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:2px}
+  .lv-flow span{color:var(--mute);font-size:18px}
+  .lv-tab{width:100%;border-collapse:collapse;font-size:14px}
+  .lv-tab th,.lv-tab td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .lv-tab th:first-child,.lv-tab td:first-child{text-align:left}
+  .lv-tab th{font-size:12px;color:var(--mute);font-weight:600;white-space:normal}
+  .lv-tab .z{color:var(--ok);font-weight:800}.lv-tab .bad{color:var(--acc);font-weight:800}
+  .lv-wrap{overflow-x:auto}
+  .lv-cmd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--band);color:#e9eefb;border-radius:10px;padding:10px 12px;margin-top:10px;overflow-x:auto;white-space:pre}
+  </style>
+  <h3 class="sub">Phần mềm chạy qua gói UDP, xe và camera mô phỏng</h3>
+  <p>Máy chủ biên và hai AGV trao đổi gói UDP thật qua socket; chỉ động học xe và camera là mô phỏng. Một bộ gây nhiễu chèn trễ, mất gói, lặp gói và kẹt gói như lúc chuyển vùng Wi-Fi. Một trọng tài độc lập ghi lúc mỗi xe ở trong giao cắt theo đồng hồ chung và đếm va chạm. Cùng mã này chạy được giữa hai máy qua 5G thật.</p>
+  <div class="lv">
+    <div class="lv-card">
+      <h4>Đường đi của bản tin</h4>
+      <div class="lv-flow">
+        <div>AGV<small>bộ giám sát quyền đi</small></div><span aria-hidden="true">⇄</span>
+        <div>Mạng<small>trễ, mất, lặp, kẹt gói</small></div><span aria-hidden="true">⇄</span>
+        <div>Máy chủ biên<small>xếp lịch cửa sổ</small></div>
+      </div>
+      <div class="lv-cmd">vericross live --compare --stress</div>
+      <div class="lv-cmd"># máy chủ biên
+vericross edge --port 9700
+# máy dùng 5G
+vericross agv --edge &lt;ip&gt;:9700 --id A</div>
+    </div>
+    <div class="lv-card">
+      <h4>Kịch bản khắc nghiệt, một lần chạy</h4>
+      <div class="lv-wrap"><table class="lv-tab">
+        <thead><tr><th>Thiết kế</th><th>Lượt</th><th>Xe nâng</th><th>Va chạm AGV-AGV</th><th>AGV-xe nâng</th></tr></thead>
+        <tbody>
+          <tr><td>VeriCross</td><td>60</td><td>235</td><td class="z">0</td><td class="z">0</td></tr>
+          <tr><td>Thiết kế N</td><td>60</td><td>201</td><td class="bad">1</td><td class="bad">1</td></tr>
+        </tbody>
+      </table></div>
+      <p style="font-size:14px;color:var(--mute);margin:10px 0 0">Máy chủ chỉ chừa 0,1 s, gói hay kẹt 0,45 đến 0,9 s, xe nâng 5 giây một chiếc; 1.811 gói, trong đó 907 gói bị kẹt. CI chạy lại phép so sánh này ở mỗi lần cập nhật mã.</p>
+    </div>
+  </div>
+  <style>
+  .dl-wrap{overflow-x:auto;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+  .dl{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+  .dl th,.dl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center}
+  .dl th{font-size:12.5px;color:var(--mute);font-weight:600}
+  .dl td:first-child,.dl th:first-child{text-align:left}
+  .dl tr:last-child td{border-bottom:0}
+  .dl .dead{color:var(--acc);font-weight:800}.dl .fine{color:var(--ok);font-weight:700}
+  @media (max-width:640px){
+    .dl{min-width:0}.dl thead{display:none}.dl tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}
+    .dl tr:last-child{border-bottom:0}.dl td{display:flex;justify-content:space-between;gap:10px;border:0;padding:5px 12px;text-align:right}
+    .dl td:first-child{font-weight:700;text-align:left}.dl td[data-l]::before{content:attr(data-l);color:var(--mute);font-weight:500;text-align:left}
+  }
+  .dl-why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+  .dl-why div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+  .dl-why b{display:block;margin-bottom:4px}
+  </style>
+  <h3 class="sub">Nhiều giao cắt: không bế tắc</h3>
+  <p>Mỗi giao cắt an toàn chưa đủ: trong kho có nhiều giao cắt nối tiếp, cả đội xe có thể kẹt cứng dù không có va chạm nào. Mô hình một vòng đường một chiều bốn giao cắt quanh cụm kệ, có xe đi vòng và xe cắt ngang; bộ kiểm chứng duyệt mọi thứ tự di chuyển của cả đội xe. Ba AGV tại cùng một giao cắt cũng đã được kiểm: an toàn, và cả ba xe qua trong tối đa 56 nhịp.</p>
+  <div class="dl-wrap"><table class="dl">
+    <thead><tr><th>Sơ đồ</th><th>Chỉ loại trừ</th><th>+ không chặn hộp</th><th>+ giữ một chỗ trống trên vòng</th></tr></thead>
+    <tbody>
+      <tr><td>8 xe đi vòng, mỗi xe qua 2 giao cắt</td><td data-l="Chỉ loại trừ" class="dead">bế tắc</td><td data-l="+ không chặn hộp" class="fine">không</td><td data-l="+ giữ một chỗ trống" class="fine">không</td></tr>
+      <tr><td>6 xe đi vòng, mỗi xe qua 3 giao cắt</td><td data-l="Chỉ loại trừ" class="fine">không</td><td data-l="+ không chặn hộp" class="dead">bế tắc</td><td data-l="+ giữ một chỗ trống" class="fine">không</td></tr>
+      <tr><td>80 sơ đồ ngẫu nhiên dày xe</td><td data-l="Chỉ loại trừ" class="dead">22 bế tắc</td><td data-l="+ không chặn hộp" class="dead">24 bế tắc</td><td data-l="+ giữ một chỗ trống" class="fine">0</td></tr>
+    </tbody>
+  </table></div>
+  <div class="dl-why">
+    <div><b>Chặn hộp</b>Xe được vào giao cắt dù đoạn phía trước đã đầy, dừng giữa giao cắt và chặn luôn xe hướng khác. Bốn xe kẹt trong bốn giao cắt, bốn xe kẹt trên bốn đoạn vòng.</div>
+    <div><b>Vòng đầy kín</b>Cấm chặn hộp nhưng để vòng đầy: xe nào cũng chờ chỗ của xe phía trước, không ai nhúc nhích.</div>
+    <div><b>Cần cả hai luật</b>Chỉ cấp quyền khi phía sau giao cắt còn chỗ, và chỉ cho xe vào vòng khi vòng còn ít nhất một chỗ trống. Đã chứng minh tổng quát cho vòng một chiều.</div>
+  </div>
+  <h3 class="sub" style="font-size:clamp(19px,2.2vw,24px)">Lưới nhiều vòng chồng nhau: luật Banker</h3>
+  <p>Kho thật là lưới đường một chiều, một đoạn đường có thể thuộc nhiều vòng. Luật tổng quát theo ý tưởng thuật toán Banker của Dijkstra: máy chủ biên chỉ cho một xe đi thêm một bước khi sau bước đó vẫn còn một thứ tự để từng xe lần lượt chạy hết lộ trình ra ngoài. Đã chứng minh không bế tắc với mọi sơ đồ và mọi lộ trình không lặp nút.</p>
+  <div class="dl-wrap"><table class="dl">
+    <thead><tr><th>Lưới 3 x 3</th><th>Chỉ loại trừ</th><th>Không chặn hộp</th><th>Banker</th></tr></thead>
+    <tbody>
+      <tr><td>8 xe quanh một vòng, mỗi xe qua 3 giao cắt</td><td data-l="Chỉ loại trừ" class="dead">bế tắc</td><td data-l="Không chặn hộp" class="dead">bế tắc</td><td data-l="Banker" class="fine">không</td></tr>
+      <tr><td>4 xe quanh một vòng, mỗi xe qua 4 giao cắt</td><td data-l="Chỉ loại trừ" class="fine">không</td><td data-l="Không chặn hộp" class="dead">bế tắc</td><td data-l="Banker" class="fine">không</td></tr>
+      <tr><td>20 lưới ngẫu nhiên, hai vòng chung giao cắt</td><td data-l="Chỉ loại trừ" class="fine">0</td><td data-l="Không chặn hộp" class="dead">3 bế tắc</td><td data-l="Banker" class="fine">0</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:14px">Chạy thật qua UDP với mạng xấu (mất 5 % gói, 15 % gói bị kẹt tới 1,5 s) và xe nâng ở mọi giao cắt (trung bình 30 giây một chiếc, camera thấy trước 8 giây), mỗi xe lặp lộ trình 5 lượt. Trọng tài đếm va chạm trong giao cắt (kể cả với xe nâng) và hai xe chen cùng một đoạn:</p>
+  <div class="dl-wrap"><table class="dl">
+    <thead><tr><th>Chạy thật</th><th>Không chặn hộp</th><th>Banker</th><th>Banker+</th></tr></thead>
+    <tbody>
+      <tr><td>8 xe quanh một vòng</td><td data-l="Không chặn hộp" class="dead">kẹt cứng, 0/40</td><td data-l="Banker" class="fine">40/40, 0 va chạm</td><td data-l="Banker+" class="fine">40/40, 0 va chạm</td></tr>
+      <tr><td>4 xe quanh một vòng, lộ trình dài</td><td data-l="Không chặn hộp" class="dead">kẹt cứng, 0/20</td><td data-l="Banker" class="fine">20/20, 0 va chạm</td><td data-l="Banker+" class="fine">20/20, 0 va chạm</td></tr>
+      <tr><td>6 xe trên hai vòng chung giao cắt</td><td data-l="Không chặn hộp" class="fine">30/30, 0 va chạm</td><td data-l="Banker" class="fine">30/30, 0 va chạm</td><td data-l="Banker+" class="fine">30/30, 0 va chạm</td></tr>
+    </tbody>
+  </table></div>
+  <p style="font-size:14px;color:var(--mute);margin-top:8px">Banker+ chấp nhận bất kỳ chuỗi di chuyển nào đưa mọi xe ra hết, kể cả xen kẽ, nên ít từ chối hơn mà vẫn chứng minh được không bế tắc. Trung bình 4 lần chạy ở sơ đồ hai vòng: không chặn hộp 463, Banker 478, Banker+ 485 lượt/giờ, tức chống bế tắc không còn làm giảm công suất đo được. Thêm luật công bằng (nhường xe chờ lâu hơn nếu xe đó đi được ngay): ở sơ đồ 8 xe, thời gian chờ lâu nhất của một xe giảm khoảng một nửa.</p>
+</div></section>
+
+<style>
+#how{background:var(--band);color:#fff}
+#how .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:16px}
+#how .steps div{border-top:3px solid #ff5c93;padding-top:10px}
+#how h3{font-size:19px;margin-bottom:6px}
+#how p{color:#d6def5}
+#how .foot{margin-top:26px;font-size:14px;color:#aab6d9;max-width:90ch}
+</style>
+<section id="how" class="band"><div class="wrap">
+  <h2>Ba bước trong mỗi lượt</h2>
+  <div class="steps">
+    <div><h3>AGV xin quyền</h3><p>Cách vạch dừng 3 m, AGV gửi yêu cầu có số thứ tự và ghi lại giờ gửi theo đồng hồ của chính nó.</p></div>
+    <div><h3>Máy chủ biên cấp quyền</h3><p>Camera ước lượng lúc sớm nhất xe nâng có thể tới. Máy chủ cấp thời hạn T_L kết thúc trước lúc đó một khoảng đệm g.</p></div>
+    <div><h3>AGV tự quyết</h3><p>Tại điểm còn đủ quãng phanh, AGV chỉ đi nếu (1 − ρ)·T_L tính từ giờ gửi còn đủ để ra khỏi giao cắt. Không đủ thì tự dừng; mạng chậm chỉ làm dừng thừa, không làm va chạm.</p></div>
+  </div>
+  <p class="foot">Thông số mạng: trung vị 5G công cộng suy từ ping khoảng 25 ms (VNNIC i-Speed, 01/2026); phân vị 99,9% của Wi-Fi 6 khi chuyển vùng theo đo đạc của Aalborg University; các giá trị còn lại là giả định sẽ thay bằng số đo thật. Va chạm trong mô phỏng là va chạm trong mô hình, chưa tính cảm biến an toàn gốc trên AGV vốn vẫn hoạt động độc lập.</p>
+</div></section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NET = { p5g:[5,15,'5G dùng riêng','mục tiêu URLLC'], s5g:[12,60,'5G SA công cộng','trung vị từ i-Speed'], lte:[25,150,'4G LTE','giả định'], wifi:[5,297,'Wi-Fi 6 chuyển vùng','p99,9 theo đo đạc'] };
+const NK = Object.keys(NET);
+const DN = { N:'N: tính từ lúc nhận', C:'C: tính từ lúc gửi', F:'VeriCross đầy đủ' };
+const Z = 3.0902, V = 1.5, A = 0.75, TR = 0.1, SREQ = 3, LC = 4, VF = 2, LF = 2, H = 5.6, DE = 0.005, RHO = 0.05, T0 = -2.5;
+const SDEC = V*V/(2*A) + V*TR + 0.2, TDEC = (SREQ - SDEC)/V, TENT = SREQ/V, TCLR = (SREQ + LC)/V, PASS = (3 + LF)/VF;
+let seed = 20261220, seq = 0;
+const rnd = () => { seed = (seed*1664525 + 1013904223) >>> 0; return seed/4294967296; };
+const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd()); };
+const logn = (m, q) => (m/1000)*Math.exp(Math.log(q/m)/Z*gauss());
+const vn = (x, d = 2) => x.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/* ---------- trạng thái ---------- */
+const st = { net:'s5g', mode:'two', d:'N', drift:false, replay:false, g:100, spd:1 };
+try { Object.assign(st, JSON.parse(localStorage.getItem('vericross-demo-v2') || '{}')); } catch(e) {}
+const save = () => { try { localStorage.setItem('vericross-demo-v2', JSON.stringify(st)); } catch(e) {} };
+const S = () => ({ net: st.net, drift: st.drift, replay: st.replay, g: st.g/1000 });
+
+/* ---------- mô hình: sinh tình huống, rồi đánh giá theo từng thiết kế ---------- */
+function genEp(s, bad){
+  const [m,q] = NET[s.net];
+  const e = { Du: logn(m,q), Dd: logn(m,q), fork: rnd() < 0.6, th: 0, stale: s.replay && rnd() < 0.35, r: s.drift ? 0.97 : 1, g: s.g, seq: ++seq, bad, staleAt: TDEC - 0.12, staleTL: 8 };
+  e.th = e.fork ? 0.6 + rnd()*8.4 : 99;
+  if (bad){
+    e.fork = true; e.Du = 0.008; e.stale = s.replay;
+    if (s.replay){ e.th = 3.2; e.Dd = 0.02; }
+    else if (s.drift){ e.Dd = 0.008; const need = e.r*TCLR + s.g + e.Du + DE + 0.001; e.th = need < TCLR ? Math.max(need, TCLR - 0.06) : TCLR - 0.004; }
+    else { e.Dd = 0.35; e.th = TCLR - (e.Dd - s.g)/2; }
+  }
+  return e;
+}
+function evalEp(e, d){
+  const issue = e.Du + DE, recv = issue + e.Dd, thEdge = Math.min(e.th, issue + H), TL = thEdge - e.g - issue;
+  const o = { d, issue, recv, thEdge, TL, trueEnd: thEdge - e.g, accepted: 'none', belief: null };
+  let base, lease;
+  if (e.stale && d !== 'F'){ o.accepted = 'stale'; base = d === 'N' ? e.staleAt : 0; lease = e.staleTL; }
+  else if (TL > 0 && recv <= TDEC){ o.accepted = 'real'; base = d === 'N' ? recv : 0; lease = d === 'F' ? (1 - RHO)*TL : TL; }
+  o.cross = o.accepted !== 'none' && e.r*(TCLR - base) <= lease;
+  if (o.accepted !== 'none') o.belief = base + lease/e.r;
+  o.collideModel = o.cross && e.fork && e.th < TCLR && e.th + PASS > TENT;
+  o.cT = collideTime(e, o);
+  o.end = o.cT !== null ? o.cT + 1.8 : (o.cross ? TCLR + 1.6 : (e.fork ? Math.max(e.th + PASS + 3.4, 7) : 7));
+  return o;
+}
+function agvFront(e, o, t){
+  const x0 = -1.5 - SREQ;
+  if (o.cross || t <= TDEC + TR) return x0 + V*t;
+  const tb = TDEC + TR, xb = x0 + V*tb, tstop = tb + V/A, xs = xb + V*V/(2*A);
+  if (t <= tstop){ const d = t - tb; return xb + V*d - A*d*d/2; }
+  const tres = Math.max(tstop + 0.8, e.fork ? e.th + PASS + 0.3 : 0);
+  if (t <= tres) return xs;
+  const d = t - tres, ta = V/A;
+  return d < ta ? xs + A*d*d/2 : xs + V*V/(2*A) + V*(d - ta);
+}
+function collideTime(e, o){
+  if (!e.fork) return null;
+  for (let t = 0; t < 12; t += 0.005){
+    const f = agvFront(e, o, t), fy = -1.5 + VF*(t - e.th);
+    if (f > -1.5 && f - 1 < 1.5 && fy > -1.5 && fy - LF < 1.5) return t;
+  }
+  return null;
+}
+
+/* ---------- màu từ CSS ---------- */
+let col = {};
+function colors(){
+  const probe = c => { const i = document.createElement('i'); i.style.color = c; document.body.appendChild(i); const v = getComputedStyle(i).color; i.remove(); return v; };
+  for (const k of ['ink','mute','line','acc','ok','blue','warn','panel','floor','walk','rack','bg']) col[k] = probe(`var(--${k})`);
+}
+
+/* ---------- làn vẽ ---------- */
+let lanes = [];
+function buildLanes(){
+  const two = st.mode === 'two';
+  $('lanes').className = 'lanes' + (two ? ' two' : '');
+  const ds = two ? [st.d === 'F' ? 'N' : st.d, 'F'] : [st.d];
+  $('lanes').innerHTML = ds.map((d, i) => `<div class="lane${two ? ' two' : ''}"><h3><span>${two ? (i ? 'VeriCross đầy đủ' : 'Đối chứng: ' + DN[d]) : DN[d]}</span><span class="pill" id="p${i}">đang chạy</span></h3><canvas id="cv${i}" aria-label="Mô phỏng giao cắt cho thiết kế ${DN[d]}"></canvas></div>`).join('');
+  lanes = ds.map((d, i) => ({ d, cv: $('cv' + i), pill: $('p' + i), o: null, done: false }));
+  for (const L of lanes){ L.cx = L.cv.getContext('2d'); ro.observe(L.cv); }
+  $('dLbl').textContent = two ? 'Thiết kế đối chứng (bên trái)' : 'Thiết kế';
+  $('lF').style.display = two ? 'none' : '';
+  sizeAll(); renderCounters();
+}
+function sizeCanvas(c){ const dpr = devicePixelRatio || 1, b = c.getBoundingClientRect(); c.width = Math.max(1, Math.round(b.width*dpr)); c.height = Math.max(1, Math.round(b.height*dpr)); }
+function sizeAll(){ for (const L of lanes) sizeCanvas(L.cv); sizeCanvas($('tl')); colors(); }
+
+/* vẽ một cảnh */
+function drawScene(L, e, t){
+  const c = L.cx, W = L.cv.width, Hh = L.cv.height, o = L.o;
+  const x0 = -10.6, x1 = 8.6, y0 = -10.8, y1 = 8.2;
+  const Sx = Math.min(W/(x1-x0), Hh/(y1-y0)), ox = (W - (x1-x0)*Sx)/2 - x0*Sx, oy = (Hh - (y1-y0)*Sx)/2 - y0*Sx;
+  const P = (x, y) => [ox + x*Sx, oy + y*Sx], small = Sx/(devicePixelRatio || 1) < 24;
+  const R = (x, y, w, h, f, r = 0) => { const [a,b] = P(x,y); c.beginPath(); c.roundRect(a, b, w*Sx, h*Sx, r*Sx); c.fillStyle = f; c.fill(); };
+  const dpr = devicePixelRatio || 1, labels = [], occ = [];
+  // nhãn được xếp hàng, vẽ sau cùng trên nền mờ và tự né nhau
+  const T = (s, x, y, f, sz = .5, al = 'center', wt = 600, pr = 1) => labels.push({ s, x, y, f, sz, al, wt, pr });
+  const occupy = (x, y, w, h) => { const [a,b] = P(x,y); occ.push([a, b, a + w*Sx, b + h*Sx]); };
+  const hit = (r, list) => list.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+  const flush = () => {
+    const placed = []; labels.sort((p, q) => q.pr - p.pr); c.textBaseline = 'middle';
+    for (const L of labels){
+      const big = L.wt >= 800, fs = Math.max((big ? 15 : 11.5)*dpr, Math.min(L.sz*Sx, (big ? 22 : 14)*dpr));
+      c.font = `${L.wt} ${fs}px "Be Vietnam Pro",sans-serif`;
+      const tw = c.measureText(L.s).width, pad = 4*dpr, hh = fs*1.35, [a,b] = P(L.x, L.y);
+      let x0 = L.al === 'center' ? a - tw/2 : L.al === 'right' ? a - tw : a;
+      x0 = Math.max(pad + 2, Math.min(W - tw - pad - 2, x0));
+      let best = null;
+      for (const dy of [0, -hh, hh, -2*hh, 2*hh, -3*hh]){
+        const r = [x0 - pad, b + dy - hh/2, x0 + tw + pad, b + dy + hh/2];
+        if (r[1] < 0 || r[3] > Hh) continue;
+        if (!hit(r, placed) && !hit(r, occ)){ best = r; break; }
+      }
+      if (!best){ if (L.pr < 3) continue; best = [x0 - pad, b - hh/2, x0 + tw + pad, b + hh/2]; }
+      placed.push(best);
+      c.globalAlpha = .9; c.fillStyle = col.panel; c.beginPath(); c.roundRect(best[0], best[1], best[2] - best[0], best[3] - best[1], 5*dpr); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = L.f; c.textAlign = 'left'; c.fillText(L.s, x0, (best[1] + best[3])/2);
+    }
+    c.textBaseline = 'alphabetic';
+  };
+  c.clearRect(0, 0, W, Hh); c.fillStyle = col.floor; c.fillRect(0, 0, W, Hh);
+  // lối đi + vạch vàng
+  R(-30, -1.6, 60, 3.2, col.walk); R(-1.6, -30, 3.2, 60, col.walk);
+  c.strokeStyle = '#f2c230'; c.lineWidth = Math.max(2, .08*Sx);
+  for (const [a,b,d,e2] of [[-30,-1.6,-1.6,-1.6],[1.6,-1.6,30,-1.6],[-30,1.6,-1.6,1.6],[1.6,1.6,30,1.6],[-1.6,-30,-1.6,-1.6],[1.6,-30,1.6,-1.6],[-1.6,1.6,-1.6,30],[1.6,1.6,1.6,30]]){ c.beginPath(); c.moveTo(...P(a,b)); c.lineTo(...P(d,e2)); c.stroke(); }
+  // vùng giao cắt kẻ sọc
+  c.save(); const [zx,zy] = P(-1.5,-1.5); c.beginPath(); c.rect(zx, zy, 3*Sx, 3*Sx); c.clip();
+  c.strokeStyle = 'rgba(242,194,48,.35)'; c.lineWidth = .25*Sx; for (let k = -6; k < 6; k += .7){ c.beginPath(); c.moveTo(...P(-1.5 + k, -1.5)); c.lineTo(...P(1.5 + k, 1.5)); c.stroke(); } c.restore();
+  R(-1.7, -1.5, .14, 3, col.acc);
+  // kệ hàng
+  for (const [xa, w] of [[-10.6, 8.6],[2.0, 6.6]]) for (let i = 0; i < 3; i++){
+    const y = -10.6 + i*3.0; R(xa, y, w, 2.5, col.rack, .12);
+    for (let k = 0; k < Math.floor(w/1.4); k++){ R(xa + .3 + k*1.4, y + .35, 1.1, 1.8, col.walk, .08); R(xa + .3 + k*1.4, y + 1.6, 1.1, .5, '#c98a3d', .05); }
+  }
+  R(-10.6, 2.1, 8.6, 1.4, col.rack, .12); R(2.0, 2.1, 6.6, 1.4, col.rack, .12);
+  if (!small) T('kệ hàng cao che khuất tầm nhìn', -6.3, 2.8, col.mute, .42, 'center', 600, 0);
+  // camera, vùng nhìn, khung nhận diện
+  c.fillStyle = 'rgba(31,95,214,.10)'; c.beginPath(); c.moveTo(...P(1.9,-1.9)); c.lineTo(...P(-1.6,-12)); c.lineTo(...P(1.6,-12)); c.closePath(); c.fill();
+  R(1.7, -2.3, .85, .5, col.blue, .1); occupy(1.7, -2.3, .85, .5); T('camera', 2.75, -2.05, col.blue, .42, 'left', 600, 3);
+  // trạm, máy chủ, dây camera
+  const tw = [-7.5, 5.7], mec = [5.4, 6.0];
+  c.strokeStyle = col.ink; c.lineWidth = Math.max(2, .07*Sx); c.beginPath(); c.moveTo(...P(tw[0]-.5, tw[1]+.9)); c.lineTo(...P(tw[0], tw[1]-.9)); c.lineTo(...P(tw[0]+.5, tw[1]+.9)); c.stroke();
+  const pulse = ((t*2) % 1 + 1) % 1;
+  for (const rr of [.45, .85, .85 + pulse*.8]){ const [px,py] = P(tw[0], tw[1]-.9); c.globalAlpha = rr > .9 ? 1 - pulse : 1; c.beginPath(); c.arc(px, py, rr*Sx, -2.4, -.74); c.stroke(); } c.globalAlpha = 1;
+  T(NET[e.net || st.net][2], tw[0], tw[1] + 1.6, col.ink, .42, 'center', 600, 2);
+  R(mec[0]-1.7, mec[1]-.85, 3.4, 1.7, '#0b1f4b', .22); occupy(mec[0]-1.7, mec[1]-.85, 3.4, 1.7);
+  { const [mx,my] = P(mec[0], mec[1]); c.fillStyle = '#fff'; c.font = `600 ${Math.max(11*dpr, Math.min(.42*Sx, 14*dpr))}px "Be Vietnam Pro",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(small ? 'MEC' : 'máy chủ biên', mx, my); c.textBaseline = 'alphabetic'; }
+  c.setLineDash([3,4]); c.strokeStyle = col.blue; c.lineWidth = 1.5; c.beginPath(); c.moveTo(...P(2.55,-2.05)); c.lineTo(...P(4.2,-2.05)); c.lineTo(...P(4.2, mec[1]-.85)); c.stroke(); c.setLineDash([]);
+  const af = agvFront(e, o, t);
+  // bản tin
+  const msg = (t0, t1, from, via, to, f, lab) => {
+    if (t < t0 || t > t1) return; const u = (t - t0)/Math.max(1e-6, t1 - t0);
+    const seg = (k) => { const [p0,p1,v] = k < .5 ? [from, via, k*2] : [via, to, (k - .5)*2]; return [p0[0] + (p1[0]-p0[0])*v, p0[1] + (p1[1]-p0[1])*v]; };
+    for (let j = 4; j >= 0; j--){ const [x,y] = seg(Math.max(0, u - j*.03)); const [px,py] = P(x,y); c.globalAlpha = j ? .18 : 1; c.fillStyle = f; c.beginPath(); c.arc(px, py, Math.max(4, .3*Sx), 0, 7); c.fill(); }
+    c.globalAlpha = 1; const [x,y] = seg(u); T(lab, x, y - .7, f, .42, 'center', 700, 7);
+  };
+  const vis = d => Math.max(d, .3), agvP = [af - .5, 0];
+  msg(0, vis(e.Du), agvP, tw, mec, col.ink, `yêu cầu #${e.seq} · ${Math.round(e.Du*1000)} ms`);
+  msg(o.issue, o.issue + vis(e.Dd), mec, tw, agvP, e.Dd > e.g ? col.acc : col.ok, `quyền đi #${e.seq} · ${Math.round(e.Dd*1000)} ms`);
+  if (e.stale) msg(e.staleAt - .35, e.staleAt, mec, tw, agvP, col.warn, `bản tin cũ #${e.seq - 1}`);
+  // xe nâng + khung nhận diện
+  if (e.fork){
+    const fy = -1.5 + VF*(t - e.th);
+    if (fy > -13 && fy - LF < 12){
+      R(-.7, fy - LF, 1.4, LF - .3, col.warn, .15); R(-.45, fy - LF + .35, .9, .7, col.ink, .12); occupy(-.75, fy - LF, 1.5, LF + .2);
+      c.fillStyle = col.ink; R(-.55, fy - .3, .14, .5, col.mute); R(.41, fy - .3, .14, .5, col.mute);
+      if (fy > -1.5 - 14 && fy < -1.5){
+        const [bx,by] = P(-.95, fy - LF - .25); c.setLineDash([5,4]); c.strokeStyle = col.blue; c.lineWidth = 2; c.strokeRect(bx, by, 1.9*Sx, (LF + .5)*Sx); c.setLineDash([]);
+        T(small ? `tới sau ${vn(Math.max(0, (-1.5 - fy)/VF), 1)} s` : `xe nâng · tới sau ${vn(Math.max(0, (-1.5 - fy)/VF), 1)} s`, -1.15, fy - LF/2, col.blue, .42, 'right', 700, 8);
+      } else T('xe nâng', -1.0, fy - LF/2, col.warn, .42, 'right', 600, 5);
+    }
+  }
+  // AGV: vùng quét LiDAR, thân, vòng thời hạn
+  const [ax, ay] = P(af, 0);
+  c.fillStyle = 'rgba(31,95,214,.10)'; c.beginPath(); c.moveTo(ax, ay); c.arc(ax, ay, 2.2*Sx, -.75, .75); c.closePath(); c.fill();
+  R(af - 1.05, -.48, 1.05, .96, col.blue, .18); R(af - .3, -.32, .18, .64, col.walk, .05); occupy(af - 1.1, -.5, 1.15, 1.0);
+  if (o.belief !== null && t >= (o.accepted === 'stale' ? e.staleAt : o.recv) && t < TCLR + .3){
+    const rem = Math.max(0, o.belief - t), total = Math.max(.1, o.belief - (o.accepted === 'stale' ? e.staleAt : o.recv)), lie = o.belief > o.trueEnd + 1e-9;
+    const rad = Math.max(.5*Sx, 15*dpr), [rx, ry] = P(af - .5, -.55 - rad/Sx - .15); occ.push([rx - rad - 4, ry - rad - 4, rx + rad + 4, ry + rad + 4]); c.lineWidth = Math.max(3*dpr, .12*Sx); c.strokeStyle = col.line; c.beginPath(); c.arc(rx, ry, rad, 0, 7); c.stroke();
+    c.strokeStyle = lie ? col.acc : col.ok; c.beginPath(); c.arc(rx, ry, rad, -Math.PI/2, -Math.PI/2 + 2*Math.PI*Math.min(1, rem/total)); c.stroke();
+    c.fillStyle = lie ? col.acc : col.ok; c.font = `700 ${Math.max(10*dpr, Math.min(rad*.75, 14*dpr))}px "Be Vietnam Pro",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(vn(rem, 1), rx, ry); c.textBaseline = 'alphabetic';
+  }
+  if (!small) T('AGV', af - .5, 1.0, col.blue, .42, 'center', 600, 4);
+  // điểm quyết định
+  const xd = -1.5 - SDEC; c.strokeStyle = col.mute; c.setLineDash([2,4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(...P(xd,-1.5)); c.lineTo(...P(xd,1.5)); c.stroke(); c.setLineDash([]);
+  if (!small) T('điểm quyết định', xd, 2.0, col.mute, .38, 'center', 600, 1);
+  if (o.cT !== null && t >= o.cT){ const [px,py] = P(0,0), k = Math.min(1, (t - o.cT)*2); c.strokeStyle = col.acc; c.lineWidth = Math.max(3, .16*Sx); c.beginPath(); c.arc(px, py, (1.6 + k)*Sx, 0, 7); c.stroke(); T('VA CHẠM', 0, 4.0, col.acc, .8, 'center', 800, 10); }
+  flush();
+}
+
+/* dòng thời gian chung */
+function drawTimeline(e, t){
+  const c = $('tl').getContext('2d'), w = $('tl').width, h = $('tl').height, dpr = devicePixelRatio || 1, L = 10*dpr, R = w - 10*dpr, A0 = 0, A1 = 6;
+  const X = s => L + (R - L)*(Math.min(Math.max(s, A0), A1) - A0)/(A1 - A0);
+  c.clearRect(0, 0, w, h); c.font = `500 ${12*dpr}px "Be Vietnam Pro",sans-serif`; c.textBaseline = 'middle';
+  const pill = (txt, x, y, f, al = 'left') => { const tw = c.measureText(txt).width, p = 4*dpr, hh = 17*dpr; let x0 = al === 'right' ? x - tw : al === 'center' ? x - tw/2 : x; x0 = Math.max(L, Math.min(R - tw, x0));
+    c.globalAlpha = .92; c.fillStyle = col.panel; c.beginPath(); c.roundRect(x0 - p, y - hh/2, tw + 2*p, hh, 5*dpr); c.fill(); c.globalAlpha = 1; c.fillStyle = f; c.textAlign = 'left'; c.fillText(txt, x0, y); return [x0 - p, x0 + tw + p]; };
+  // vạch mốc (vẽ trước để nằm dưới thanh và nhãn)
+  const marks = [[TDEC, col.mute, 'quyết định']]; if (e.fork && e.th >= A0 && e.th <= A1) marks.push([e.th, col.warn, 'xe nâng tới']);
+  for (const [s0, f] of marks){ c.strokeStyle = f; c.lineWidth = 2*dpr; c.beginPath(); c.moveTo(X(s0), 8*dpr); c.lineTo(X(s0), 112*dpr); c.stroke(); }
+  c.fillStyle = col.line; c.fillRect(X(TENT), 104*dpr, X(TCLR) - X(TENT), 6*dpr);
+  const rows = [{ end: lanes[0].o.trueEnd, f: col.ok, lab: 'Hạn thật: xe nâng tới trừ khoảng đệm' }];
+  lanes.forEach((Ln, i) => { const o = Ln.o, lie = o.belief != null && o.belief > o.trueEnd + 1e-9; rows.push({ end: o.belief, f: lie ? col.acc : col.blue, lab: (lanes.length > 1 ? (i ? 'VeriCross' : 'Đối chứng') : DN[o.d]) + (o.accepted === 'none' ? ': chưa có quyền hợp lệ' : lie ? ': tin là còn quyền, nhưng sai' : ': hạn AGV tin') }); });
+  rows.forEach((r, i) => { const y = (24 + i*28)*dpr; if (r.end != null){ c.fillStyle = r.f; c.fillRect(X(0), y, Math.max(2, X(r.end) - X(0)), 10*dpr); } });
+  c.strokeStyle = col.ink; c.lineWidth = 1*dpr; c.beginPath(); c.moveTo(X(t), 6*dpr); c.lineTo(X(t), 114*dpr); c.stroke();
+  rows.forEach((r, i) => pill(r.lab, L, (14 + i*28)*dpr, r.f === col.ok ? col.ok : col.ink));
+  pill('AGV trong giao cắt nếu đi', X(TCLR), 96*dpr, col.mute, 'right');
+  // nhãn mốc ở hàng dưới, né nhau theo chiều ngang
+  marks.sort((a, b) => a[0] - b[0]); let right = -1e9;
+  for (const [s0, f, lab] of marks){ const tw = c.measureText(lab).width + 8*dpr; let cx = X(s0); if (cx - tw/2 < right + 4*dpr) cx = right + 4*dpr + tw/2; const [, r2] = pill(lab, cx, 126*dpr, f, 'center'); right = r2; }
+  c.textBaseline = 'alphabetic';
+}
+
+/* ---------- vòng chạy ---------- */
+let ep = null, t = T0, last = 0, running = true, loop = false, cnt = {};
+function outcome(o){ return o.cT !== null ? ['bad','va chạm'] : o.cross ? ['ok','đi qua an toàn'] : ['wait','tự dừng chờ']; }
+function start(e){
+  ep = e; ep.net = st.net; t = T0;
+  for (const L of lanes){ L.o = evalEp(ep, L.d); L.done = false; L.pill.className = 'pill'; L.pill.textContent = 'đang chạy'; }
+  $('scrub').max = Math.max(...lanes.map(L => L.o.end)).toFixed(2);
+  caption();
+}
+const newEp = bad => start(genEp(S(), bad));
+function caption(){
+  if (!ep) return; const o = lanes[lanes.length - 1].o; let s;
+  if (t < 0) s = 'AGV đang tiến tới giao cắt khuất. Xe nâng phía sau kệ hàng, AGV không thể nhìn thấy.';
+  else if (t < ep.Du + DE) s = `<b>Bước 1.</b> AGV gửi yêu cầu #${ep.seq} qua ${NET[st.net][2]} và ghi lại giờ gửi.`;
+  else if (t < o.recv) s = `<b>Bước 2.</b> Máy chủ biên cấp quyền đi ${vn(Math.max(0, o.TL), 2)} s (xe nâng sớm nhất tới sau ${vn(Math.max(0, o.thEdge - o.issue), 2)} s, trừ khoảng đệm ${Math.round(ep.g*1000)} ms). Bản tin đang về, trễ ${Math.round(ep.Dd*1000)} ms.`;
+  else if (t < TDEC) s = `<b>Bước 3.</b> AGV đã nhận quyền, đang tới điểm quyết định (còn đủ quãng phanh).`;
+  else { const r = lanes.map(L => { const [, w] = outcome(L.o); return (lanes.length > 1 ? (L.d === 'F' ? 'VeriCross' : 'Đối chứng ' + L.d) : DN[L.d]) + ': ' + w; }); s = '<b>Quyết định.</b> ' + r.join(' · ') + '.' + (lanes.some(L => L.o.cT !== null) ? ' ' + whyBad() : ''); }
+  $('cap').innerHTML = s;
+}
+function whyBad(){ const L = lanes.find(L => L.o.cT !== null); if (!L) return ''; const o = L.o;
+  return o.accepted === 'stale' ? 'Đối chứng nhận nhầm bản tin cũ vì không kiểm tra số thứ tự.' : ep.r < 1 ? 'Đồng hồ AGV chạy chậm 3% nên nó tưởng thời hạn còn dài hơn thực tế.' : `Bản tin trễ ${Math.round(ep.Dd*1000)} ms vượt khoảng đệm, mà đối chứng lại tính hạn từ lúc nhận.`; }
+function finish(L){
+  L.done = true; const [k, w] = outcome(L.o); L.pill.className = 'pill ' + k; L.pill.textContent = w;
+  const c = cnt[L.d] || (cnt[L.d] = { T:0, X:0, S:0, C:0 }); c.T++; if (L.o.cross) c.X++; else c.S++; if (L.o.cT !== null) c.C++;
+  renderCounters();
+  if (L === lanes[lanes.length - 1]){
+    const li = document.createElement('li'); const bad = lanes.find(x => x.o.cT !== null);
+    li.className = bad ? 'bad' : 'ok'; li.textContent = `#${ep.seq} ${NET[st.net][2]}: ` + lanes.map(x => (x.d === 'F' ? 'VeriCross' : x.d) + ' ' + outcome(x.o)[1]).join(', ');
+    $('log').prepend(li); while ($('log').children.length > 40) $('log').lastChild.remove();
+  }
+}
+function renderCounters(){
+  const rows = lanes.map(L => { const c = cnt[L.d] || { T:0, X:0, S:0, C:0 }; return `<span class="nm">${L.d === 'F' ? 'VeriCross' : 'Thiết kế ' + L.d}</span><b>${c.T}</b><b>${c.X}</b><b>${c.S}</b><b class="c">${c.C}</b>`; }).join('');
+  $('cnt').innerHTML = `<span></span><span class="hd">lượt</span><span class="hd">đi qua</span><span class="hd">dừng</span><span class="hd">va chạm</span>` + rows;
+}
+function frame(ts){
+  const dt = Math.min(.05, (ts - last)/1000)*st.spd; last = ts;
+  if (ep){
+    const end = Math.max(...lanes.map(L => L.o.end));
+    if (running){
+      const frozen = lanes.every(L => L.o.cT !== null && t >= L.o.cT || L.o.cT === null);
+      t += dt*(lanes.some(L => L.o.cT !== null && t >= L.o.cT && t < L.o.cT + 1.8) ? .4 : 1);
+      if (t > end){ if (loop) start(ep); else newEp(false); }
+    }
+    for (const L of lanes){
+      if (!L.done && (t > TCLR + .3 || (!L.o.cross && t > TDEC + .6) || (L.o.cT !== null && t >= L.o.cT))) finish(L);
+      drawScene(L, ep, L.o.cT !== null ? Math.min(t, L.o.cT + 0.0001) : t);
+    }
+    drawTimeline(ep, t); caption();
+    if (document.activeElement !== $('scrub')) $('scrub').value = t; $('tc').textContent = vn(t) + ' s';
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- biểu đồ trễ ---------- */
+function drawHist(){
+  const svg = $('hist'), w = svg.clientWidth || 300, h = 120, [m,q] = NET[st.net], g = st.g/1000;
+  const keep = seed; seed = 99; const n = 20000, B = 36, lo = Math.log10(.001), hi = Math.log10(1.2), bins = new Array(B).fill(0); let tail = 0;
+  for (let i = 0; i < n; i++){ const d = logn(m,q); if (d > g) tail++; const k = Math.floor((Math.log10(Math.max(d,.001)) - lo)/(hi - lo)*B); if (k >= 0 && k < B) bins[k]++; }
+  seed = keep;
+  const mx = Math.max(...bins), bw = (w - 8)/B, X = v => 4 + (Math.log10(v) - lo)/(hi - lo)*(w - 8);
+  let s = bins.map((b, i) => { const v0 = 10**(lo + i*(hi - lo)/B); const bh = b/mx*(h - 30); return `<rect x="${4 + i*bw}" y="${h - 18 - bh}" width="${Math.max(1, bw - 1)}" height="${bh}" fill="${v0 >= g ? 'var(--acc)' : 'var(--blue)'}" opacity="${v0 >= g ? 1 : .55}"/>`; }).join('');
+  s += `<line x1="${X(g)}" x2="${X(g)}" y1="4" y2="${h - 18}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${X(g) > w - 90 ? X(g) - 4 : X(g) + 4}" y="14" font-size="12" fill="var(--ink)" text-anchor="${X(g) > w - 90 ? 'end' : 'start'}">g = ${st.g} ms</text>`;
+  s += [1, 10, 100, 1000].map((v, i) => `<text x="${X(v/1000)}" y="${h - 4}" font-size="11" fill="var(--mute)" text-anchor="${i ? i === 3 ? 'end' : 'middle' : 'start'}">${v} ms</text>`).join('');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = s;
+  const p = tail/n; $('histNote').textContent = `${NET[st.net][2]} (${NET[st.net][3]}): ${p < 1e-4 ? 'dưới 0,01%' : vn(p*100, 2) + '%'} bản tin trễ hơn khoảng đệm. Thiết kế N gặp nguy ở đúng phần đuôi màu hồng này.`;
+}
+
+/* ---------- thống kê nhanh ---------- */
+function monteCarlo(){
+  const s = S(), n = 200000, r = lanes.map(() => ({ c: 0, s: 0 }));
+  for (let i = 0; i < n; i++){ const e = genEp(s, false); lanes.forEach((L, j) => { const issue = e.Du + DE, recv = issue + e.Dd, thE = Math.min(e.th, issue + H), TL = thE - e.g - issue; let base, lease, acc = false;
+    if (e.stale && L.d !== 'F'){ acc = true; base = L.d === 'N' ? e.staleAt : 0; lease = e.staleTL; } else if (TL > 0 && recv <= TDEC){ acc = true; base = L.d === 'N' ? recv : 0; lease = L.d === 'F' ? (1 - RHO)*TL : TL; }
+    const cross = acc && e.r*(TCLR - base) <= lease; if (!cross) r[j].s++; if (cross && e.fork && e.th < TCLR && e.th + PASS > TENT) r[j].c++; }); }
+  $('mc').textContent = `${NET[s.net][2]}, 200.000 lượt: ` + lanes.map((L, j) => `${L.d === 'F' ? 'VeriCross' : 'thiết kế ' + L.d} ${r[j].c.toLocaleString('vi-VN')} va chạm, dừng ${vn(r[j].s/n*100, 1)}%`).join('; ') + '. Kịch bản này có xe nâng ở 60% lượt, cao hơn thực tế để dễ thấy sự cố.';
+}
+
+/* ---------- quy mô đội xe ---------- */
+const PRE = [['Kho nhỏ', 20, 30, 10, 300, 10], ['Kho 200 AGV', 200, 40, 16, 300, 10], ['Nhà máy 3 ca', 500, 60, 24, 330, 15]];
+$('pre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}: ${p[1]} AGV</button>`).join('');
+function fleet(){
+  const v = id => +$(id).value || 0, Ny = v('nA')*v('nH')*v('nD')*v('nY')*v('nP')/100, g = st.g/1000, Wd = 10, pI = Math.max(0, (Wd - (TCLR + g))/Wd);
+  const keep = seed; seed = 7; const out = NK.map(k => { const [m,q,name] = NET[k]; let ex = 0, eu = 0, late = 0; const n = 150000;
+    for (let i = 0; i < n; i++){ const dd = logn(m,q), du = logn(m,q); ex += Math.max(0, dd - g); eu += du + DE; if (du + DE + dd > TDEC) late++; }
+    return { k, name, m, q, N: ex/n/Wd*Ny, S: (eu/n/Wd + late/n*pI)*1000 }; }); seed = keep;
+  const lmax = Math.log10(Math.max(10, ...out.map(o => o.N)) + 1), maxS = Math.max(...out.map(o => o.S));
+  const fmt = x => x < .05 ? '0' : x < 10 ? x.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : Math.round(x).toLocaleString('vi-VN');
+  $('rows').innerHTML = out.map(o => `<div class="row"><div><h3>${o.name}</h3><small>trễ ${o.m} / ${o.q} ms</small></div><div>
+    <div class="bar"><i style="width:${Math.max(.4, Math.log10(o.N + 1)/lmax*55)}%"></i><em>${fmt(o.N)} va chạm/năm</em></div>
+    <div class="bar"><i class="c" style="width:.4%"></i><em>0 va chạm/năm</em></div>
+    <div class="bar"><i class="s" style="width:${o.S/maxS*55}%"></i><em>${o.S.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} dừng thừa/1.000 lượt</em></div></div></div>`).join('');
+  $('fnote').textContent = `Khoảng ${Math.round(Ny).toLocaleString('vi-VN')} lượt có xe nâng tiếp cận mỗi năm, khoảng đệm g = ${st.g} ms (chỉnh ở phần mô phỏng). VeriCross luôn bằng 0 vì an toàn không phụ thuộc độ trễ.`;
+  $('figN').textContent = '≈ ' + fmt(out[3].N); $('figS').textContent = Math.round((1 - out[1].S/out[2].S)*100) + '%';
+}
+
+/* ---------- kể chuyện ---------- */
+const STORY = [
+  { t: 'Mạng bình thường', b: 'Với 5G công cộng và độ trễ bình thường, cả hai thiết kế đều qua an toàn. Chạy thử vài trăm lượt sẽ không thấy khác biệt nào, và đó chính là cái bẫy.', set: { net:'s5g', d:'N', drift:false, replay:false, g:100 }, ep: { Du:.012, Dd:.014, fork:true, th:6.6 } },
+  { t: 'Đuôi trễ 350 ms', b: 'Wi-Fi chuyển vùng làm một bản tin cấp quyền đến trễ 350 ms. Thiết kế N tính hạn từ lúc nhận nên tin rằng mình còn quyền lâu hơn thực tế và lao vào giao cắt. VeriCross tính từ lúc gửi nên tự dừng.', set: { net:'wifi', d:'N', drift:false, replay:false, g:100 }, bad: true },
+  { t: 'Đồng hồ AGV chậm 3%', b: 'Thiết kế C đã an toàn với mọi độ trễ, nhưng Z3 tìm ra lỗ hổng khác: đồng hồ AGV chạy chậm 3% thì thời hạn trôi chậm theo. VeriCross nhân thời hạn với (1 − 5%) nên vẫn đúng. Chương này dùng khoảng đệm 60 ms: lỗi xảy ra khi độ lệch vượt khoảng đệm chia thời gian qua giao cắt.', set: { net:'s5g', d:'C', drift:true, replay:false, g:60 }, bad: true },
+  { t: 'Bản tin cũ bị phát lại', b: 'Một bản tin cấp quyền của lượt trước đến muộn. Thiết kế C không kiểm tra số thứ tự nên ghép nhầm với yêu cầu mới. VeriCross gắn số thứ tự và bỏ qua bản tin cũ.', set: { net:'s5g', d:'C', drift:false, replay:true, g:100 }, bad: true },
+  { t: 'Kết luận', b: 'Với VeriCross, an toàn không phụ thuộc mạng; mạng chỉ quyết định số lần phải dừng thừa. Phần "Quy ra đội xe" bên dưới cho thấy chênh lệch đó trong một năm.', set: { net:'s5g', d:'N', drift:false, replay:false, g:100 }, free: true },
+];
+let step = -1;
+function goStep(i){
+  step = Math.max(0, Math.min(STORY.length - 1, i)); const S0 = STORY[step];
+  $('story').classList.add('on'); Object.assign(st, S0.set, { mode:'two' }); sync(); buildLanes();
+  $('steps').innerHTML = STORY.map((s, k) => `<li><button data-k="${k}" ${k === step ? 'aria-current="step"' : ''}>${k + 1}. ${s.t}</button></li>`).join('');
+  $('sT').textContent = `${step + 1}. ${S0.t}`; $('sB').textContent = S0.b;
+  $('sNext').textContent = step === STORY.length - 1 ? 'Xem lại từ đầu' : 'Bước tiếp';
+  loop = !S0.free; running = true; setPlay();
+  if (S0.ep){ const e = genEp(S(), false); Object.assign(e, S0.ep, { stale:false }); start(e); } else newEp(!!S0.bad);
+  $('sim').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function exitStory(){ step = -1; loop = false; $('story').classList.remove('on'); }
+
+/* ---------- đồng bộ điều khiển ---------- */
+function sync(){
+  $('nets').innerHTML = NK.map((k, i) => `<button data-k="${k}" aria-pressed="${k === st.net}">${i + 1}. ${NET[k][2]}<small>${NET[k][0]} / ${NET[k][1]} ms · ${NET[k][3]}</small></button>`).join('');
+  $('d' + st.d).checked = true; $('fDrift').checked = st.drift; $('fReplay').checked = st.replay;
+  $('g').value = st.g; $('gv').textContent = st.g; $('spd').value = String(st.spd);
+  $('mOne').setAttribute('aria-pressed', st.mode === 'one'); $('mTwo').setAttribute('aria-pressed', st.mode === 'two');
+  drawHist(); fleet(); save();
+}
+function setPlay(){ $('bPlay').textContent = running ? '❚❚' : '▶'; $('bPlay').setAttribute('aria-label', running ? 'Tạm dừng' : 'Chạy tiếp'); }
+const change = (patch, rebuild) => { Object.assign(st, patch); exitStory(); sync(); if (rebuild) buildLanes(); newEp(false); };
+
+$('nets').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) change({ net: b.dataset.k }); });
+for (const d of ['N','C','F']) $('d' + d).addEventListener('change', () => change({ d }, true));
+$('fDrift').addEventListener('change', () => change({ drift: $('fDrift').checked }));
+$('fReplay').addEventListener('change', () => change({ replay: $('fReplay').checked }));
+$('g').addEventListener('input', () => { st.g = +$('g').value; $('gv').textContent = st.g; drawHist(); fleet(); save(); });
+$('g').addEventListener('change', () => newEp(false));
+$('spd').addEventListener('change', () => { st.spd = +$('spd').value; save(); });
+$('mOne').addEventListener('click', () => change({ mode: 'one' }, true));
+$('mTwo').addEventListener('click', () => change({ mode: 'two', d: st.d === 'F' ? 'N' : st.d }, true));
+$('goCmp').addEventListener('click', () => { change({ mode: 'two', d: st.d === 'F' ? 'N' : st.d }, true); $('sim').scrollIntoView({ behavior: 'smooth' }); });
+$('goStory').addEventListener('click', () => goStep(0));
+$('bStory').addEventListener('click', () => step < 0 ? goStep(0) : exitStory());
+$('steps').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) goStep(+b.dataset.k); });
+$('sNext').addEventListener('click', () => goStep(step === STORY.length - 1 ? 0 : step + 1));
+$('sPrev').addEventListener('click', () => goStep(step - 1));
+$('sExit').addEventListener('click', exitStory);
+for (const b of document.querySelectorAll('.try')) b.addEventListener('click', () => goStep(+b.dataset.step));
+$('bPlay').addEventListener('click', () => { running = !running; setPlay(); });
+$('scrub').addEventListener('input', () => { running = false; setPlay(); t = +$('scrub').value; });
+$('bBad').addEventListener('click', () => { exitStory(); running = true; setPlay(); newEp(true); });
+$('bNext').addEventListener('click', () => { exitStory(); newEp(false); });
+$('bReset').addEventListener('click', () => { cnt = {}; renderCounters(); $('log').innerHTML = ''; $('mc').textContent = ''; });
+$('bMC').addEventListener('click', () => { $('mc').textContent = 'Đang chạy 200.000 lượt...'; setTimeout(monteCarlo, 30); });
+$('bFull').addEventListener('click', () => { const el = $('sim'); (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.())?.catch?.(() => {}); });
+$('pre').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const p = PRE[+b.dataset.i]; ['nA','nH','nD','nY','nP'].forEach((id, i) => $(id).value = p[i + 1]); fleet(); });
+for (const id of ['nA','nH','nD','nY','nP']) $(id).addEventListener('input', fleet);
+addEventListener('keydown', ev => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.type !== 'radio' && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'range') return;
+  const k = ev.key.toLowerCase();
+  if (k === ' '){ ev.preventDefault(); running = !running; setPlay(); }
+  else if (k === 'b') $('bBad').click();
+  else if (k === 'n') $('bNext').click();
+  else if (k === 's') (st.mode === 'two' ? $('mOne') : $('mTwo')).click();
+  else if (/^[1-4]$/.test(k)) change({ net: NK[+k - 1] });
+  else if (k === 'arrowleft' || k === 'arrowright'){ if (document.activeElement === $('scrub')) return; ev.preventDefault(); running = false; setPlay(); t = Math.max(T0, Math.min(+$('scrub').max, t + (k === 'arrowright' ? .1 : -.1))); }
+});
+const ro = new ResizeObserver(() => { sizeAll(); drawHist(); });
+ro.observe($('tl'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); drawHist(); });
+new MutationObserver(() => { colors(); drawHist(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+addEventListener('claude:export', e => e.detail.setRows('#log', [...$('log').children].map(li => ({ 'Lượt': li.textContent }))));
+colors(); sync(); buildLanes(); newEp(false); setPlay();
+requestAnimationFrame(ts => { last = ts; frame(ts); });
+}
+</script>
+</body>
+</html>
